@@ -311,7 +311,7 @@ def js_benchmark(df: pd.DataFrame, hyb: dict, old: dict) -> dict:
     rows = [r for r in old["rows"] if not r["model"].startswith("Hybrid")]
     for sc, v in hyb.get("scopes", {}).items():
         val = v["validation"]
-        rows.append({"scope": sc, "model": "Dashboard method (calibrated hybrid)", "n": val["n"],
+        rows.append({"scope": sc, "model": "Hybrid benchmark (calibrated ratios)", "n": val["n"],
                      "rmse_min": val["rmse"], "mae_min": val["mae"], "cv": val["cv"], "evaluated_on": "current training data"})
     return {"rows": rows, "primary": hyb.get("primary")}
 

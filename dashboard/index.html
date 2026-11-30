@@ -55,7 +55,7 @@ footer{margin-top:28px;font-size:12px;color:var(--ink2)}
   var stale=dl&&dl.status==='STALE';
   tx.textContent='Estimator: '+(B.primary_method==='FULL_DL'?'deep-learning model':'calibrated hybrid')+((B.primary_method==='FULL_DL'?dl&&dl.accuracy:h&&h.validation)?.medAE!=null?' · median absolute error '+Math.round((B.primary_method==='FULL_DL'?dl.accuracy:h.validation).medAE)+' min':'')+(stale?' · deep-learning model needs retraining':'');
   if(stale)st.className='pill warn';
-  var f=[['Pairs',m.pairs+' ('+m.strict+' same-day)'],['EV recordings',m.ev_recordings],['Data version',m.data_version],['Rebuilt',String(m.generated_utc||'').slice(0,16).replace('T',' ')+' UTC']];
+  var f=[['Pairs',m.pairs+' ('+m.strict+' strict)'],['EV recordings',m.ev_recordings],['Data version',m.data_version],['Rebuilt',String(m.generated_utc||'').slice(0,16).replace('T',' ')+' UTC']];
   document.getElementById('facts').innerHTML=f.map(function(x){return '<span class="fact">'+x[0]+' <b>'+x[1]+'</b></span>'}).join('');
   document.getElementById('foot').textContent='Part 1 commit '+(m.part1_commit||'?')+' · Modelling commit '+(m.modelling_commit||'?')+' · built by GitHub Actions';
 })();

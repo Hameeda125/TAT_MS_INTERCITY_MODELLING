@@ -43,6 +43,11 @@ jobs:
       - name: Verify inference and data contract
         working-directory: TAT_MS_INTERCITY_MODELLING
         run: node tools/dashboard/test_dashboard.js ../site
+      - name: Verify browser matches original PyTorch checkpoints
+        working-directory: TAT_MS_INTERCITY_MODELLING
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python tools/dashboard/test_model_parity.py
       - uses: actions/upload-artifact@v4
         with:
           name: tat-dashboard-website
