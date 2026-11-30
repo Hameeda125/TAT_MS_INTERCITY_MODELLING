@@ -1,0 +1,17 @@
+{
+  "_help": "Settings for the automated TAT dashboard. Edit on github.com (pencil icon), commit, and the dashboard rebuilds.",
+  "primary_method": "FULL_DL",
+  "_primary_method_options": "FULL_DL = Hameeda's deep-learning ensemble, reloaded every time she retrains (default); HYBRID = calibrated phase-ratio benchmark",
+  "retrain_on_github": false,
+  "_retrain_on_github_options": "false = Hameeda retrains on her laptop and pushes models/ and Results/; true = GitHub retrains with src/dl/full_dl.py whenever the training data is newer than the saved model",
+  "dwell_mode": "ratio",
+  "_dwell_mode_options": "ratio = EV stop+idle = diesel stop+idle x route ratio; median = EV stop+idle = route median of measured EV trips",
+  "net_elevation_m": {
+    "Chennai → Pondicherry": -5,
+    "Pondicherry → Chennai": 5,
+    "Maduravoyal → Madiwala": 880,
+    "Madiwala → Maduravoyal": -880,
+    "Maduravoyal → Silk Board": 885,
+    "Silk Board → Maduravoyal": -885
+  }
+}

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model health — EV TAT estimator</title>
+<style>
+.viz-root{
+  color-scheme:light;
+  --page:#f9f9f7; --surface-1:#fcfcfb; --text-primary:#0b0b0b; --text-secondary:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --axis:#c3c2b7; --border:rgba(11,11,11,0.10);
+  --series-1:#2a78d6; --series-2:#eb6834; --series-3:#1baf7a;
+  --good:#0ca30c; --warning:#fab219; --serious:#ec835a; --critical:#d03b3b; --good-text:#006300;
+  --wash:rgba(42,120,214,0.08);
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])) .viz-root{
+    color-scheme:dark;
+    --page:#0d0d0d; --surface-1:#1a1a19; --text-primary:#f0efec; --text-secondary:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,0.10);
+    --series-1:#3987e5; --series-2:#d95926; --series-3:#199e70; --good-text:#0ca30c; --wash:rgba(57,135,229,0.14);
+  }
+}
+:root[data-theme="dark"] .viz-root{
+  color-scheme:dark;
+  --page:#0d0d0d; --surface-1:#1a1a19; --text-primary:#f0efec; --text-secondary:#c3c2b7; --muted:#898781;
+  --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,0.10);
+  --series-1:#3987e5; --series-2:#d95926; --series-3:#199e70; --good-text:#0ca30c; --wash:rgba(57,135,229,0.14);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.viz-root{background:var(--page);color:var(--text-primary);min-height:100vh;padding:24px clamp(12px,3vw,40px) 48px;font-size:14px;line-height:1.45}
+h1{font-size:22px;margin:0 0 4px;font-weight:650}
+h2{font-size:15px;margin:0 0 4px;font-weight:650}
+.sub{color:var(--text-secondary);margin:0 0 4px}
+.small{font-size:12px;color:var(--muted)}
+.wrap{max-width:1240px;margin:0 auto}
+.banner{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border);border-left:4px solid var(--critical);background:var(--surface-1);border-radius:8px;padding:10px 14px;margin:14px 0}
+.banner.ok{border-left-color:var(--good)}
+.filters{display:flex;flex-wrap:wrap;gap:16px;align-items:end;margin:18px 0 14px}
+.filters label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-secondary)}
+select,input{font:inherit;color:var(--text-primary);background:var(--surface-1);border:1px solid var(--axis);border-radius:6px;padding:6px 8px;min-width:120px}
+input[type=number]{min-width:0;width:100%}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:16px}
+.tile .v{font-size:28px;font-weight:650;margin-top:2px}
+.tile .l{font-size:12px;color:var(--text-secondary)}
+.status{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+svg text{fill:var(--text-secondary);font-size:11px}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th,.tbl td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--grid);vertical-align:top}
+.tbl th{color:var(--text-secondary);font-weight:600;position:sticky;top:0;background:var(--surface-1)}
+.tbl td.n{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{max-height:380px;overflow:auto}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary);margin:6px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.key{width:12px;height:12px;border-radius:3px;display:inline-block}
+.keyline{width:16px;height:2px;display:inline-block}
+#tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:8px 10px;box-shadow:0 4px 16px rgba(0,0,0,.12);font-size:12px;display:none;z-index:9;max-width:280px}
+#tip b{font-size:14px;color:var(--text-primary)}
+.est{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.est label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-secondary)}
+.out{font-size:34px;font-weight:650}
+.sev{white-space:nowrap}
+details summary{cursor:pointer;color:var(--text-secondary)}
+a{color:var(--series-1)}
+.hit{fill:transparent;cursor:default}
+.hit:focus{outline:none}
+.mark:hover,.mark.on{opacity:.8}
+#gap{max-width:720px}
+.seg{display:flex;height:14px;border-radius:4px;overflow:hidden;gap:2px;margin:8px 0}
+</style>
+<script defer src="live-update.js"></script>
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+  <p class="small"><a href="index.html">← All pages</a> · <a href="estimator.html">EV TAT Estimator</a> · <a href="energy.html">Energy Dashboard</a></p>
+  <h1>Model health</h1>
+  <p class="sub">How accurate each way of estimating electric-bus TAT is on today's data, whether the saved models are up to date, and data-quality checks. Regenerated from the GitHub repositories on every push.</p>
+  <p class="small" id="prov"></p>
+  <div id="banner"></div>
+
+  <div class="filters">
+    <label>Evaluation scope<select id="fScope"></select></label>
+    <label>Route<select id="fRoute"></select></label>
+    <span class="small" id="fNote"></span>
+  </div>
+
+  <div class="grid kpis" id="kpis"></div>
+
+  <div class="grid two" style="margin-top:14px">
+    <div class="card">
+      <h2>Which estimator is most accurate?</h2>
+      <p class="small">EV TAT error, RMSE in minutes (lower is better). Baselines and hybrid are scored with leave-one-EV-trip-out on today's data; saved DL/ML use their own saved pair-LOPO results.</p>
+      <div id="benchChart"></div>
+      <details><summary>Table view</summary><div id="benchTbl"></div></details>
+    </div>
+    <div class="card">
+      <h2>Actual vs estimated EV TAT</h2>
+      <p class="small">Each point is one EV–ICE pair. The diagonal is a perfect estimate.</p>
+      <div class="legend"><span><i class="key" style="background:var(--series-1)"></i>Dashboard method (hybrid)</span><span><i class="key" style="background:var(--series-2)"></i>ICE identity (EV = ICE)</span><span><i class="keyline" style="background:var(--axis)"></i>Perfect estimate</span></div>
+      <div id="scatter"></div>
+    </div>
+  </div>
+
+  <div class="grid two" style="margin-top:14px">
+    <div class="card">
+      <h2>Where does the EV–ICE gap come from?</h2>
+      <p class="small">Mean EV minus ICE minutes per pair, by route. Positive = EV slower.</p>
+      <div class="legend"><span><i class="key" style="background:var(--series-1)"></i>Charging</span><span><i class="key" style="background:var(--series-2)"></i>Stop + idle (dwell)</span><span><i class="key" style="background:var(--series-3)"></i>Moving</span></div>
+      <div id="gap"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h2>Route parameters (auto-derived)</h2>
+    <p class="small">Recomputed from the current training pairs on every run.</p>
+    <div class="scroll" id="routes"></div>
+  </div>
+
+  <div class="grid two" style="margin-top:14px">
+    <div class="card"><h2>Data &amp; method checks</h2><div class="scroll" id="qc"></div></div>
+    <div class="card"><h2>Model freshness</h2><p class="small">Are the saved models trained on the training data now in the repository?</p><div class="scroll" id="fresh"></div></div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h2>Pairs</h2>
+    <div class="scroll" id="pairs"></div>
+  </div>
+</div></div>
+<div id="tip"></div>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const el=(t,a={},kids=[])=>{const n=document.createElement(t);for(const[k,v]of Object.entries(a)){if(k==='text')n.textContent=v;else n.setAttribute(k,v)}kids.forEach(c=>c&&n.appendChild(c));return n};
+const SVG='http://www.w3.org/2000/svg';
+const s=(t,a={})=>{const n=document.createElementNS(SVG,t);for(const[k,v]of Object.entries(a))n.setAttribute(k,v);return n};
+const f0=v=>v==null?'–':Math.round(v).toLocaleString();
+const f1=v=>v==null?'–':(+v).toFixed(1);
+const f2=v=>v==null?'–':(+v).toFixed(2);
+const tip=$('#tip');
+function showTip(e,value,label,extra){tip.replaceChildren();tip.appendChild(el('b',{text:value}));tip.appendChild(el('div',{text:label}));if(extra)tip.appendChild(el('div',{class:'small',text:extra}));tip.style.display='block';const x=Math.min(e.clientX+14,innerWidth-300),y=Math.min(e.clientY+14,innerHeight-90);tip.style.left=x+'px';tip.style.top=y+'px'}
+function hideTip(){tip.style.display='none'}
+function bindTip(node,fn){node.setAttribute('tabindex','0');node.addEventListener('pointermove',e=>fn(e));node.addEventListener('pointerleave',hideTip);node.addEventListener('focus',()=>{const r=node.getBoundingClientRect();fn({clientX:r.right,clientY:r.top})});node.addEventListener('blur',hideTip)}
+function table(cols,rows){const t=el('table',{class:'tbl'});const h=el('tr');cols.forEach(c=>h.appendChild(el('th',{text:c.h})));t.appendChild(el('thead',{},[h]));const b=el('tbody');rows.forEach(r=>{const tr=el('tr');cols.forEach(c=>{const v=c.f?c.f(r):r[c.k];const td=el('td',{class:c.n?'n':''});if(v instanceof Node)td.appendChild(v);else td.textContent=v==null?'–':v;tr.appendChild(td)});b.appendChild(tr)});t.appendChild(b);return t}
+const SEV={high:['var(--critical)','✕','High'],medium:['var(--serious)','!','Medium'],low:['var(--warning)','!','Low'],ok:['var(--good)','✓','OK']};
+function sevNode(k){const[c,i,l]=SEV[k]||SEV.low;const n=el('span',{class:'status sev'});const d=el('span',{class:'dot'});d.style.background=c;n.append(d,el('span',{text:i+' '+l}));return n}
+
+let D,scope='STRICT',route='ALL';
+
+function init(data){
+  D=data;
+  const src=D.source;
+  $('#prov').textContent=`Data version ${src.data_version} · Part 1 commit ${(src.part1.commit||'?').slice(0,7)} (${(src.part1.commit_date||'').slice(0,10)}) · Modelling commit ${(src.modelling.commit||'?').slice(0,7)} (${(src.modelling.commit_date||'').slice(0,10)}) · generated ${D.generated_utc.replace('T',' ').replace('+00:00',' UTC')}`;
+  const fr=D.freshness;const b=el('div',{class:'banner'+(fr.overall==='STALE'?'':' ok')});
+  b.append(sevNode(fr.overall==='STALE'?'high':'ok'),el('div',{text:fr.overall==='STALE'?`${fr.n_stale} of ${fr.n_total} deep-learning model sets were trained on an older version of the training data, so the estimator is using an out-of-date model. Retrain to refresh it.`:'The estimator is using a deep-learning model trained on the current training data.'+(fr.ml_stale?` (${fr.ml_stale} other model sets (classical ML, phase-wise DL) are older; the dashboard does not use them.)`:'')}));
+  $('#banner').replaceChildren(b);
+  const fs=$('#fScope');['STRICT','NONSTRICT','COMBINED'].forEach(x=>fs.appendChild(el('option',{value:x,text:x})));
+  const fr2=$('#fRoute');fr2.appendChild(el('option',{value:'ALL',text:'All routes'}));D.route_parameters.forEach(r=>fr2.appendChild(el('option',{value:r.route,text:r.route})));
+  fs.onchange=()=>{scope=fs.value;render()};fr2.onchange=()=>{route=fr2.value;render()};
+  render();
+}
+
+function scoped(){return D.pairs.filter(p=>(scope==='COMBINED'||p.pair_class===scope)&&(route==='ALL'||p.route===route))}
+
+function render(){
+  const P=scoped();const ds=D.dataset;
+  $('#fNote').textContent=`${P.length} pairs in view`;
+  const best=D.benchmark.rows.filter(r=>r.scope===scope).sort((a,b)=>a.rmse_min-b.rmse_min)[0];
+  const ident=D.benchmark.rows.find(r=>r.scope===scope&&r.model.startsWith('ICE identity'));
+  const k=$('#kpis');k.replaceChildren();
+  const tile=(l,v,sub)=>{const c=el('div',{class:'card tile'});c.append(el('div',{class:'l',text:l}),typeof v==='string'?el('div',{class:'v',text:v}):v);if(sub)c.appendChild(el('div',{class:'small',text:sub}));k.appendChild(c)};
+  tile('EV–ICE pairs',String(ds.rows.COMBINED),`${ds.rows.STRICT} strict · ${ds.rows.NONSTRICT} non-strict`);
+  tile('Distinct EV trip-days',String(ds.unique_ev_trips),`${ds.routes} route directions · ${ds.date_from} → ${ds.date_to}`);
+  tile(`Best estimator (${scope})`,best?f1(best.rmse_min)+' min':'–',best?best.model:'');
+  tile(`ICE identity error (${scope})`,ident?f1(ident.rmse_min)+' min':'–','RMSE if you assume EV TAT = ICE TAT');
+  const st=el('div',{class:'v'});st.appendChild(sevNode(D.freshness.overall==='STALE'?'high':'ok'));st.lastChild.lastChild.textContent=D.freshness.overall==='STALE'?' Stale':' Current';
+  tile('Deep-learning model',st,`${D.freshness.n_stale}/${D.freshness.n_total} scopes need retraining`);
+  renderBench();renderScatter(P);renderGap();renderRoutes();renderQC();renderFresh();renderPairs(P);
+}
+
+function renderBench(){
+  const rows=D.benchmark.rows.filter(r=>r.scope===scope).map(r=>({name:r.model,rmse:r.rmse_min,mae:r.mae_min,n:r.n,note:'leave-one-EV-trip-out, current data'}));
+  D.saved_model_performance.filter(r=>r.scope===scope&&r.model.startsWith('Full DL')).forEach(r=>{rows.push({name:'Deep learning, as saved by Hameeda',rmse:r.rmse_min,mae:r.mae_min,n:r.n,note:`pair-LOPO as saved (same EV recording can sit in train and test); ICE identity on the same ${r.n_matched_to_current_data} pairs = ${f1(r.identity_rmse_same_rows)} min`})});
+  const U=D.dl_unseen_pairs; if(U&&U.n&&scope==='COMBINED'){rows.push({name:`Deep learning on ${U.n} pairs it never saw`,rmse:U.dl.rmse,mae:U.dl.mae,n:U.n,note:`hold-out test: on the same ${U.n} pairs the dashboard method scores ${f1(U.hybrid.rmse)} min and EV = ICE scores ${f1(U.identity.rmse)} min`})}
+  const ml=D.saved_model_performance.filter(r=>r.scope===scope&&r.model.startsWith('ML Direct')&&!/Baseline/.test(r.model)).sort((a,b)=>a.rmse_min-b.rmse_min)[0];
+  if(ml)rows.push({name:'Best saved ML ('+ml.model.replace('ML Direct: ','')+')',rmse:ml.rmse_min,mae:ml.mae_min,n:ml.n,note:'pair-LOPO as saved, older data'});
+  rows.sort((a,b)=>a.rmse-b.rmse);
+  const W=560,rowH=34,L=210,R=60,H=rows.length*rowH+28;const max=Math.max(...rows.map(r=>r.rmse))*1.08;
+  const svg=s('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',role:'img','aria-label':'RMSE by estimator'});
+  const x=v=>L+(W-L-R)*v/max;
+  for(let t=0;t<=max;t+=20){svg.appendChild(s('line',{x1:x(t),x2:x(t),y1:4,y2:H-22,stroke:'var(--grid)','stroke-width':1}));const tx=s('text',{x:x(t),y:H-6,'text-anchor':'middle'});tx.textContent=t;svg.appendChild(tx)}
+  rows.forEach((r,i)=>{const y=6+i*rowH;const lab=s('text',{x:L-8,y:y+16,'text-anchor':'end'});lab.textContent=r.name;svg.appendChild(lab);
+    const w=Math.max(2,x(r.rmse)-L);const bar=s('path',{d:`M${L},${y+6}h${w-4}a4,4 0 0 1 4,4v8a4,4 0 0 1 -4,4h${-(w-4)}z`,fill:'var(--series-1)',class:'mark'});svg.appendChild(bar);
+    const v=s('text',{x:L+w+6,y:y+16});v.textContent=f1(r.rmse);v.style.fill='var(--text-primary)';svg.appendChild(v);
+    const hit=s('rect',{x:0,y:y,width:W,height:rowH,class:'hit'});bindTip(hit,e=>{showTip(e,f1(r.rmse)+' min RMSE',r.name,`MAE ${f1(r.mae)} min · n=${r.n} · ${r.note}`);bar.classList.add('on')});hit.addEventListener('pointerleave',()=>bar.classList.remove('on'));svg.appendChild(hit)});
+  $('#benchChart').replaceChildren(svg);
+  $('#benchTbl').replaceChildren(table([{h:'Estimator',k:'name'},{h:'RMSE (min)',f:r=>f1(r.rmse),n:1},{h:'MAE (min)',f:r=>f1(r.mae),n:1},{h:'n',k:'n',n:1},{h:'How scored',k:'note'}],rows));
+}
+
+function renderScatter(P){
+  const W=560,H=360,L=48,B=40,T=10,R=12;
+  const vals=P.flatMap(p=>[p.ev_tat_min,p.ice_tat_min,p.pred_hybrid_route_dwell]).filter(v=>v!=null);
+  const svg=s('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',role:'img','aria-label':'Actual vs estimated EV TAT'});
+  if(!vals.length){$('#scatter').replaceChildren(el('p',{class:'small',text:'No pairs in this slice.'}));return}
+  let lo=Math.floor(Math.min(...vals)/50)*50,hi=Math.ceil(Math.max(...vals)/50)*50;
+  const x=v=>L+(W-L-R)*(v-lo)/(hi-lo),y=v=>H-B-(H-B-T)*(v-lo)/(hi-lo);
+  for(let t=lo;t<=hi;t+=50){svg.appendChild(s('line',{x1:L,x2:W-R,y1:y(t),y2:y(t),stroke:'var(--grid)'}));const a=s('text',{x:L-6,y:y(t)+4,'text-anchor':'end'});a.textContent=t;svg.appendChild(a);const b=s('text',{x:x(t),y:H-B+16,'text-anchor':'middle'});b.textContent=t;svg.appendChild(b)}
+  svg.appendChild(s('line',{x1:x(lo),y1:y(lo),x2:x(hi),y2:y(hi),stroke:'var(--axis)','stroke-width':2}));
+  const xl=s('text',{x:(L+W-R)/2,y:H-4,'text-anchor':'middle'});xl.textContent='Actual EV TAT (min)';svg.appendChild(xl);
+  const yl=s('text',{x:12,y:(T+H-B)/2,'text-anchor':'middle',transform:`rotate(-90 12 ${(T+H-B)/2})`});yl.textContent='Estimated EV TAT (min)';svg.appendChild(yl);
+  [['ice_tat_min','var(--series-2)','ICE identity'],['pred_hybrid_route_dwell','var(--series-1)','Hybrid estimate']].forEach(([key,col,name])=>{
+    P.forEach(p=>{if(p[key]==null)return;const cx=x(p.ev_tat_min),cy=y(p[key]);const c=s('circle',{cx,cy,r:5,fill:col,stroke:'var(--surface-1)','stroke-width':2,class:'mark'});svg.appendChild(c);
+      const h=s('circle',{cx,cy,r:12,class:'hit'});bindTip(h,e=>showTip(e,`${f0(p[key])} min estimated · ${f0(p.ev_tat_min)} actual`,`${name} — ${p.pair_id} (${p.pair_class})`,`${p.route} · EV ${p.ev_date} · error ${f0(p[key]-p.ev_tat_min)} min`));svg.appendChild(h)})});
+  $('#scatter').replaceChildren(svg);
+}
+
+function renderGap(){
+  const R=D.route_parameters.filter(r=>route==='ALL'||r.route===route);
+  const data=R.map(r=>{const P=D.pairs.filter(p=>p.route===r.route&&(scope==='COMBINED'||p.pair_class===scope));const m=f=>P.length?P.reduce((a,p)=>a+f(p),0)/P.length:null;return{route:r.route,n:P.length,v:[m(p=>p.ev_charging_min),m(p=>p.ev_dwell_min-p.ice_dwell_min),m(p=>p.ev_moving_min-p.ice_moving_min)]}}).filter(d=>d.n);
+  const names=['Charging','Stop + idle','Moving'],cols=['var(--series-1)','var(--series-2)','var(--series-3)'];
+  const W=560,L=190,Rr=40,gh=3*14+2*2,rowH=gh+18,H=data.length*rowH+30;
+  const all=data.flatMap(d=>d.v);const mn=Math.min(0,...all),mx=Math.max(0,...all);const lo=Math.floor(mn/20)*20,hi=Math.ceil(mx/20)*20||20;
+  const x=v=>L+(W-L-Rr)*(v-lo)/(hi-lo);
+  const svg=s('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',role:'img','aria-label':'EV minus ICE minutes by component'});
+  for(let t=lo;t<=hi;t+=20){svg.appendChild(s('line',{x1:x(t),x2:x(t),y1:4,y2:H-22,stroke:t===0?'var(--axis)':'var(--grid)','stroke-width':t===0?1.5:1}));const tx=s('text',{x:x(t),y:H-6,'text-anchor':'middle'});tx.textContent=t;svg.appendChild(tx)}
+  data.forEach((d,i)=>{const y0=6+i*rowH;const lab=s('text',{x:L-8,y:y0+gh/2+4,'text-anchor':'end'});lab.textContent=d.route;svg.appendChild(lab);
+    d.v.forEach((v,j)=>{if(v==null)return;const y=y0+j*16;const a=x(Math.min(0,v)),w=Math.max(1.5,Math.abs(x(v)-x(0)));const r=s('rect',{x:a,y,width:w,height:14,rx:3,fill:cols[j],class:'mark'});svg.appendChild(r);
+      const h=s('rect',{x:L,y:y-1,width:W-L,height:16,class:'hit'});bindTip(h,e=>{showTip(e,`${v>0?'+':''}${f1(v)} min`,`${names[j]} — ${d.route}`,`EV minus ICE, mean of ${d.n} pairs`);r.classList.add('on')});h.addEventListener('pointerleave',()=>r.classList.remove('on'));svg.appendChild(h)})});
+  $('#gap').replaceChildren(svg);
+}
+
+function renderRoutes(){
+  $('#routes').replaceChildren(table([
+    {h:'Route',k:'route'},{h:'Pairs',k:'n_pairs',n:1},{h:'EV trip-days',k:'n_unique_ev_trips',n:1},
+    {h:'Distance (km)',f:r=>`${f0(r.ev_distance_km_min)}–${f0(r.ev_distance_km_max)}`,n:1},
+    {h:'EV min/km',f:r=>f2(r.ev_min_per_km),n:1},{h:'ICE min/km',f:r=>f2(r.ice_min_per_km),n:1},
+    {h:'Moving ratio EV/ICE',f:r=>f2(r.moving_time_ratio_ev_over_ice),n:1},
+    {h:'EV dwell (min)',f:r=>f1(r.ev_dwell_min_mean),n:1},{h:'ICE dwell (min)',f:r=>f1(r.ice_dwell_min_mean),n:1},
+    {h:'EV charging (min)',f:r=>f1(r.ev_charging_min_mean),n:1}],D.route_parameters));
+}
+function renderQC(){
+  const order={high:0,medium:1,low:2,ok:3};const Q=[...D.quality_checks].sort((a,b)=>order[a.severity]-order[b.severity]);
+  $('#qc').replaceChildren(table([{h:'Severity',f:r=>sevNode(r.severity)},{h:'Check',f:r=>{const d=el('div');d.append(el('div',{text:r.title}),el('div',{class:'small',text:r.detail}));return d}},{h:'Result',k:'value'}],Q));
+}
+function renderFresh(){
+  $('#fresh').replaceChildren(table([{h:'Status',f:r=>sevNode(r.status==='STALE'?'high':r.status==='CURRENT'?'ok':'low')},{h:'Model set',f:r=>{const d=el('div');d.append(el('div',{text:r.artifact.replace(/^models\//,'').replace(/\/training_manifest\.json$|\/[^/]*Manifest\.xlsx$/,'')}),el('div',{class:'small',text:r.method}));return d}},{h:'Trained rows',k:'trained_rows',n:1}],D.freshness.items));
+}
+function renderPairs(P){
+  $('#pairs').replaceChildren(table([{h:'Pair',k:'pair_id'},{h:'Class',k:'pair_class'},{h:'Route',k:'route'},{h:'EV date',k:'ev_date'},{h:'ICE date',k:'ice_date'},
+    {h:'Dist (km)',f:r=>f0(r.ev_distance_km),n:1},{h:'EV TAT',f:r=>f0(r.ev_tat_min),n:1},{h:'ICE TAT',f:r=>f0(r.ice_tat_min),n:1},
+    {h:'EV charging',f:r=>f0(r.ev_charging_min),n:1},{h:'Hybrid est.',f:r=>f0(r.pred_hybrid_route_dwell),n:1},{h:'Error',f:r=>f0(r.pred_hybrid_route_dwell-r.ev_tat_min),n:1}],P));
+}
+
+if(window.TAT_DATA)init(window.TAT_DATA);
+else fetch('data/dashboard_data.json',{cache:'no-store'}).then(r=>r.json()).then(init).catch(e=>{document.querySelector('.wrap').appendChild(el('p',{text:'Could not load dashboard_data.json: '+e}))});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>TAT EV Estimator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+<script src="xlsx.full.min.js"></script>
+<script src="data/model_bundle.js"></script>
+<script src="tat_estimator.js"></script>
+<script defer src="live-update.js"></script>
+</head>
+<body>
+<nav aria-label="Dashboard pages" style="padding:12px 24px;font:14px system-ui;display:flex;gap:20px;background:#173d2c"><a style="color:white" href="index.html">Home</a><a style="color:white" href="estimator.html">Estimator</a><a style="color:white" href="energy.html">Energy</a><a style="color:white" href="checks.html">Model health</a></nav>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<script src="data/trips.js"></script>
+<script src="./image-slot.js"></script>
+<script src="./excel-loader.js"></script>
+<style>
+:root{--bg:#f2f2ef;--card:#fff;--card2:#f4f5f2;--ink:#1d1f1e;--ink2:#5a605c;--line:#e4e6e2;--seg:#e6e7e3;--seg-on:#fff;--glass:rgba(242,242,239,.74);--shadow:rgba(20,30,24,.13);--ev:#3f7d55;--ev-2:#8db79a;--ev-3:#c7dece;--ev-soft:#e3efe6;--ev-ink:#2d6542;--on-ev:#fff;--di:#2a2d2b;--di-2:#7c827e;--di-3:#b7bbb8;--di-soft:#ebecea;--n1:#dcdfdb;--n2:#c4c8c4;--n3:#a7aca8;--p0:#e0a458;--p1:#8f9591;--p2:#c4c8c4;--p3:#d9c7a0;--p4:#9fb8d9;--p5:#c9bde3;--p6:#4f6f9a;--warn-bg:#fbefe9;--warn-ink:#8a3b25;--warn-line:#f0cfc2;color-scheme:light}
+html[data-theme=dark]{--bg:#0e100f;--card:#1a1d1b;--card2:#232725;--ink:#f0f2f0;--ink2:#a2a9a4;--line:#2e3330;--seg:#262a28;--seg-on:#3b413d;--glass:rgba(14,16,15,.72);--shadow:rgba(0,0,0,.5);--ev:#6cc08a;--ev-2:#4b8d62;--ev-3:#2f5a3e;--ev-soft:#1f3527;--ev-ink:#93d6aa;--on-ev:#0e100f;--di:#d7dbd8;--di-2:#9aa09c;--di-3:#626864;--di-soft:#2c302d;--n1:#3a3f3c;--n2:#4d534f;--n3:#656b67;--p0:#c98d3f;--p1:#7c827e;--p2:#505652;--p3:#a8946a;--p4:#6f8fb8;--p5:#8a7fb0;--p6:#7f9fcc;--warn-bg:#3a2520;--warn-ink:#f2bfac;--warn-line:#5a362c;color-scheme:dark}
+@media (prefers-color-scheme:dark){html:not([data-theme=light]){--bg:#0e100f;--card:#1a1d1b;--card2:#232725;--ink:#f0f2f0;--ink2:#a2a9a4;--line:#2e3330;--seg:#262a28;--seg-on:#3b413d;--glass:rgba(14,16,15,.72);--shadow:rgba(0,0,0,.5);--ev:#6cc08a;--ev-2:#4b8d62;--ev-3:#2f5a3e;--ev-soft:#1f3527;--ev-ink:#93d6aa;--on-ev:#0e100f;--di:#d7dbd8;--di-2:#9aa09c;--di-3:#626864;--di-soft:#2c302d;--n1:#3a3f3c;--n2:#4d534f;--n3:#656b67;--p0:#c98d3f;--p1:#7c827e;--p2:#505652;--p3:#a8946a;--p4:#6f8fb8;--p5:#8a7fb0;--p6:#7f9fcc;--warn-bg:#3a2520;--warn-ink:#f2bfac;--warn-line:#5a362c;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;transition:background .3s}
+a{color:var(--ev)}a:hover{color:var(--ev-ink)}
+select option{background:var(--card);color:var(--ink)}
+@keyframes batFill{0%{width:12%}55%{width:88%}100%{width:12%}}
+@keyframes boltPulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.25);opacity:1}}
+@keyframes flowDash{to{background-position:28px 0}}
+@keyframes tickUp{0%,100%{transform:translateY(0)}33%{transform:translateY(-1.2em)}66%{transform:translateY(-2.4em)}}
+@keyframes appleIn{from{opacity:0;transform:translateY(28px) scale(.975);filter:blur(12px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes appleOut{from{opacity:1;transform:none;filter:blur(0)}to{opacity:0;transform:scale(.96);filter:blur(8px)}}
+@keyframes spinRing{to{transform:rotate(360deg)}}
+@keyframes stepIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes ringPulse{0%{transform:scale(.85);opacity:.55}100%{transform:scale(1.5);opacity:0}}
+@keyframes growE{0%,15%{width:0}55%,100%{width:62%}}
+@keyframes growD{0%,15%{width:0}55%,100%{width:86%}}
+@keyframes slideStrip{0%{background-position:0 0}100%{background-position:240px 0}}
+@keyframes shimmer{0%{background-position:-450px 0}100%{background-position:450px 0}}
+</style>
+</helmet>
+<sc-if value="{{ showOverlay }}" hint-placeholder-val="{{ false }}"><div style="position:fixed;inset:12px;z-index:120;border:2px dashed var(--ev);border-radius:32px;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:grid;place-items:center;pointer-events:none"><div style="font-size:24px;font-weight:700;color:var(--ev-ink);letter-spacing:-.02em">Drop GPS files to estimate a trip</div></div></sc-if>
+
+<div onClick="{{ closeSheet }}" style="position:fixed;inset:0;z-index:100;background:rgba(8,12,10,.34);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:{{ sheet.op }};pointer-events:{{ sheet.pe }};transition:opacity .35s ease;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box">
+  <div onClick="{{ stop }}" style="width:min(780px,100%);max-height:calc(100vh - 48px);overflow:auto;background:var(--card);border-radius:30px;box-shadow:0 40px 120px rgba(0,0,0,.32);padding:28px;box-sizing:border-box;transform:{{ sheet.tf }};transition:transform .55s cubic-bezier(.32,1.25,.5,1);display:flex;flex-direction:column;gap:22px">
+    <div style="display:flex;align-items:flex-start;gap:14px">
+      <span style="width:6px;align-self:stretch;border-radius:3px;background:{{ sheet.accent }}"></span>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:12px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em">{{ sheet.kicker }}</div>
+        <div style="font-size:28px;font-weight:700;letter-spacing:-.025em;margin-top:4px;text-wrap:balance">{{ sheet.title }}</div>
+        <div style="font-size:13px;color:var(--ink2);margin-top:4px">{{ sheet.sub }}</div>
+      </div>
+      <button onClick="{{ closeSheet }}" style="border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:600;background:var(--seg);color:var(--ink);padding:9px 16px;border-radius:999px" style-active="transform:scale(.94)">Done</button>
+    </div>
+    <sc-if value="{{ sheet.isTrip }}" hint-placeholder-val="{{ false }}">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">
+        <sc-for list="{{ tS.stats }}" as="s" hint-placeholder-count="8">
+          <div title="{{ s.tip }}" style="background:var(--card2);border-radius:16px;padding:12px 14px"><div style="font-size:12px;color:var(--ink2)">{{ s.label }}</div><div style="font-size:20px;font-weight:700;letter-spacing:-.015em;margin-top:3px;font-variant-numeric:tabular-nums">{{ s.value }}</div></div>
+        </sc-for>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="font-size:15px;font-weight:700">Where the time went <span style="font-weight:500;color:var(--ink2)">· {{ tS.totalMin }} min</span></div>
+        <div style="display:flex;height:28px;border-radius:10px;overflow:hidden;background:var(--card2);gap:2px">
+          <sc-for list="{{ tS.phases }}" as="p" hint-placeholder-count="7"><div title="{{ p.name }} · {{ p.min }} min" style="width:{{ p.w }}%;background:{{ p.bg }};transition:width .6s"></div></sc-for>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--ink2)">
+          <sc-for list="{{ tS.phases }}" as="p" hint-placeholder-count="7"><span title="{{ p.tech }}" style="display:flex;align-items:center;gap:6px"><span style="width:9px;height:9px;border-radius:3px;background:{{ p.bg }}"></span>{{ p.name }} <b style="color:var(--ink)">{{ p.min }}</b></span></sc-for>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="font-size:15px;font-weight:700">Where the energy went <span style="font-weight:500;color:var(--ink2)">· kWh</span></div>
+        <sc-for list="{{ tS.energy }}" as="e" hint-placeholder-count="4">
+          <div style="display:grid;grid-template-columns:150px minmax(0,1fr) 64px;gap:12px;align-items:center;font-size:13px"><span style="color:var(--ink2)">{{ e.name }}</span><div style="height:10px;background:var(--card2);border-radius:5px;overflow:hidden"><div style="height:100%;width:{{ e.w }}%;background:{{ e.bg }};border-radius:5px;transition:width .6s"></div></div><b style="text-align:right;font-variant-numeric:tabular-nums">{{ e.v }}</b></div>
+        </sc-for>
+      </div>
+      <sc-if value="{{ tS.hasMate }}" hint-placeholder-val="{{ false }}">
+        <div style="background:var(--card2);border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:10px">
+          <div style="font-size:15px;font-weight:700">Head to head with its pair</div>
+          <div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:8px 12px;font-size:13px;align-items:baseline">
+            <span></span><b style="color:var(--ev-ink)">{{ tS.evHead }}</b><b>{{ tS.diHead }}</b>
+            <sc-for list="{{ tS.cmp }}" as="c" hint-placeholder-count="5">
+              <span style="color:var(--ink2)">{{ c.label }}</span><span style="font-weight:600;font-variant-numeric:tabular-nums">{{ c.a }}</span><span style="font-weight:600;font-variant-numeric:tabular-nums">{{ c.b }}</span>
+            </sc-for>
+          </div>
+          <div style="font-size:13px;color:var(--ev-ink);font-weight:600;text-wrap:pretty">{{ tS.verdict }}</div>
+        </div>
+      </sc-if>
+      <div style="display:flex;justify-content:space-between;gap:10px">
+        <button onClick="{{ tS.prev }}" disabled="{{ tS.noPrev }}" style="border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:600;background:var(--seg);color:var(--ink);padding:10px 16px;border-radius:999px;opacity:{{ tS.prevOp }}" style-active="transform:scale(.95)">‹ Previous trip</button>
+        <span style="font-size:12px;color:var(--ink2);align-self:center">← → keys work too</span>
+        <button onClick="{{ tS.next }}" disabled="{{ tS.noNext }}" style="border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:600;background:var(--seg);color:var(--ink);padding:10px 16px;border-radius:999px;opacity:{{ tS.nextOp }}" style-active="transform:scale(.95)">Next trip ›</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{ sheet.isMetric }}" hint-placeholder-val="{{ false }}">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div style="background:var(--ev-soft);border-radius:20px;padding:16px 18px"><div style="font-size:12px;color:var(--ev-ink);font-weight:600">{{ mS.aLabel }}</div><div style="font-size:36px;font-weight:700;letter-spacing:-.03em;color:var(--ev-ink);font-variant-numeric:tabular-nums">{{ mS.aVal }}</div></div>
+        <div style="background:var(--card2);border-radius:20px;padding:16px 18px"><div style="font-size:12px;color:var(--ink2);font-weight:600">{{ mS.bLabel }}</div><div style="font-size:36px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums">{{ mS.bVal }}</div></div>
+      </div>
+      <p style="margin:0;font-size:15px;line-height:1.5;text-wrap:pretty">{{ mS.explain }}</p>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px"><span style="color:var(--ink2)">How it's worked out</span><span style="background:var(--card2);border-radius:10px;padding:6px 10px;font-weight:600">{{ mS.formula }}</span></div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div style="font-size:15px;font-weight:700">By corridor</div>
+        <sc-for list="{{ mS.rows }}" as="r" hint-placeholder-count="3">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;justify-content:space-between;gap:10px;font-size:13px"><b>{{ r.name }}</b><span style="color:var(--ev-ink);font-weight:600">{{ r.note }}</span></div>
+            <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center"><div style="height:10px;background:var(--card2);border-radius:5px;overflow:hidden"><div style="height:100%;width:{{ r.ew }}%;background:var(--ev);border-radius:5px"></div></div><span style="font-size:13px;font-weight:600;text-align:right;white-space:nowrap;min-width:120px">{{ r.ev }}</span></div>
+            <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center"><div style="height:10px;background:var(--card2);border-radius:5px;overflow:hidden"><div style="height:100%;width:{{ r.dw }}%;background:var(--di);border-radius:5px"></div></div><span style="font-size:13px;font-weight:600;text-align:right;white-space:nowrap;min-width:120px">{{ r.di }}</span></div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+  </div>
+</div>
+
+<div style="min-height:100vh;background:var(--bg)">
+  <header ref="{{ hdrRef }}" style="position:sticky;top:0;z-index:50;background:var(--glass);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);border-bottom:.5px solid var(--line)">
+    <div style="max-width:1400px;margin:0 auto;padding:12px 28px;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center">
+      <div style="display:flex;align-items:center;gap:12px;flex:1 1 300px;min-width:0">
+        <div style="width:46px;height:46px;flex:0 0 auto;background:#fff;border-radius:50%;padding:3px;box-sizing:border-box;box-shadow:0 0 0 .5px var(--line)"><image-slot id="iitm-logo" shape="circle" fit="contain" placeholder="IITM logo" style="width:40px;height:40px"></image-slot></div>
+        <h1 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:27px;font-weight:800;letter-spacing:-.035em;line-height:1;display:flex;flex-wrap:wrap;gap:0 8px"><span>EV TAT</span><span style="font-weight:500;color:var(--ev)">Estimator</span></h1>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span title="{{ model.tip }}" style="display:flex;align-items:center;gap:7px;background:var(--ev-soft);color:var(--ev-ink);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:600;white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:var(--ev)"></span>{{ model.chip }}</span>
+        <div title="Appearance" style="position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--seg);border-radius:999px;padding:3px;width:168px">
+          <div style="position:absolute;top:3px;bottom:3px;left:calc(3px + (100% - 6px) * {{ thSeg.f }});width:calc((100% - 6px) / 3);background:var(--seg-on);border-radius:999px;box-shadow:0 2px 8px var(--shadow);transition:left .45s cubic-bezier(.34,1.45,.64,1)"></div>
+          <sc-for list="{{ themes }}" as="t" hint-placeholder-count="3">
+            <button onClick="{{ t.pick }}" style="position:relative;z-index:1;border:0;background:transparent;font:inherit;font-size:12px;font-weight:600;color:{{ t.fg }};padding:6px 0;cursor:pointer;border-radius:999px" style-active="transform:scale(.92)">{{ t.label }}</button>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main style="max-width:1400px;margin:0 auto;padding:12px 28px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px">
+    <section id="estimate" style="background:var(--card);border-radius:28px;padding:18px 22px 22px;display:flex;flex-direction:column;gap:14px;min-width:0;box-shadow:0 1px 0 var(--line)">
+      <sc-if value="{{ est.empty }}" hint-placeholder-val="{{ true }}">
+      <div style="display:flex;flex-direction:column;gap:22px;animation:fadeUp .5s cubic-bezier(.2,.8,.2,1)">
+        <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:stretch">
+          <div style="flex:1.1 1 380px;min-width:0;display:flex;flex-direction:column;gap:16px;justify-content:center;padding:8px 4px">
+            <span style="align-self:flex-start;display:flex;align-items:center;gap:8px;background:var(--ev-soft);color:var(--ev-ink);border-radius:999px;padding:6px 12px 6px 8px;font-size:12px;font-weight:700"><span style="width:8px;height:8px;border-radius:50%;background:var(--di)"></span>Diesel<span style="opacity:.6">→</span><span style="width:8px;height:8px;border-radius:50%;background:var(--ev)"></span>Electric</span>
+            <h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:clamp(30px,4vw,46px);font-weight:800;letter-spacing:-.035em;line-height:1.02;text-wrap:balance">How long would an <span style="color:var(--ev)">electric bus</span> take on this trip?</h2>
+            <div style="font-size:15px;color:var(--ink2);line-height:1.5;text-wrap:pretty;max-width:520px">Drop in a diesel bus's raw GPS log. We measure its time on route phase by phase, predict the electric equivalent — charging included — and work out the energy for both.</div>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <label style="display:flex;align-items:center;gap:10px;background:var(--ev);color:var(--on-ev);border-radius:999px;padding:7px 20px 7px 7px;cursor:pointer;font-size:14px;font-weight:700;white-space:nowrap;box-shadow:0 8px 22px -8px var(--ev);transition:transform .3s cubic-bezier(.34,1.45,.64,1),box-shadow .3s" style-hover="transform:translateY(-2px) scale(1.02);box-shadow:0 14px 30px -10px var(--ev)" style-active="transform:scale(.96)">
+                <span style="width:32px;height:32px;border-radius:50%;background:var(--on-ev);color:var(--ev);display:grid;place-items:center;font-size:16px;line-height:1">↑</span>Upload raw diesel GPS file
+                <input type="file" multiple accept=".xlsx,.xls,.csv" onChange="{{ est.onPick }}" style="display:none">
+              </label>
+              <button onClick="{{ est.sample }}" style="border:0;cursor:pointer;font:inherit;font-size:14px;font-weight:600;background:var(--seg);color:var(--ink);padding:12px 18px;border-radius:999px;transition:transform .3s cubic-bezier(.34,1.45,.64,1),background .2s" style-hover="transform:translateY(-2px);background:var(--card2)" style-active="transform:scale(.96)">Try a sample trip</button>
+              <sc-if value="{{ est.any }}" hint-placeholder-val="{{ false }}"><button onClick="{{ est.clear }}" style="border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:600;background:transparent;color:var(--ink2);padding:10px 8px">Clear</button></sc-if>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <sc-for list="{{ est.fmts }}" as="f" hint-placeholder-count="4"><span style="font-size:11px;font-weight:600;color:var(--ink2);background:var(--card2);border-radius:999px;padding:5px 10px;box-shadow:0 0 0 1px var(--line)">{{ f }}</span></sc-for>
+            </div>
+          </div>
+          <label onDragEnter="{{ est.onOver }}" onDragOver="{{ est.onOver }}" onDragLeave="{{ est.onLeave }}" onDrop="{{ est.onDrop }}" style="flex:1 1 340px;min-width:0;min-height:300px;position:relative;cursor:pointer;border:2px dashed {{ est.dzLine }};background:{{ est.dzBg }};border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:28px;overflow:hidden;transform:scale({{ est.dzScale }});transition:background .25s,border-color .25s,transform .4s cubic-bezier(.34,1.45,.64,1)" style-hover="border-color:var(--ev);background:var(--ev-soft)">
+            <input type="file" multiple accept=".xlsx,.xls,.csv" onChange="{{ est.onPick }}" style="display:none">
+            <div style="position:relative;width:96px;height:96px;display:grid;place-items:center">
+              <span style="position:absolute;inset:0;border-radius:50%;border:2px solid var(--ev);animation:ringPulse 2.4s ease-out infinite"></span>
+              <span style="position:absolute;inset:0;border-radius:50%;border:2px solid var(--ev);animation:ringPulse 2.4s ease-out 1.2s infinite"></span>
+              <span style="width:72px;height:72px;border-radius:24px;background:var(--ev);color:var(--on-ev);display:grid;place-items:center;font-size:30px;font-weight:700;box-shadow:0 12px 28px -10px var(--ev);animation:floaty 3s ease-in-out infinite">↑</span>
+            </div>
+            <div style="font-size:19px;font-weight:700;letter-spacing:-.015em">{{ est.dzTitle }}</div>
+            <div style="font-size:13px;color:var(--ink2);max-width:320px;text-wrap:pretty">or click to browse · several files at once</div>
+          </label>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:14px">
+          <div style="flex:1 1 240px;min-width:0;background:var(--card2);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px;transition:transform .35s cubic-bezier(.34,1.45,.64,1),box-shadow .3s;cursor:default" style-hover="transform:translateY(-4px);box-shadow:0 18px 36px -18px var(--shadow)">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px">Time on route</b><span style="font-size:11px;font-weight:700;color:var(--ink2)">01</span></div>
+            <div style="display:flex;flex-direction:column;gap:7px">
+              <div style="display:flex;align-items:center;gap:8px"><span style="width:52px;font-size:11px;color:var(--ink2)">Diesel</span><div style="flex:1;height:12px;border-radius:6px;background:var(--line);overflow:hidden"><div style="height:100%;background:var(--di);border-radius:6px;animation:growD 3.6s cubic-bezier(.2,.8,.2,1) infinite alternate"></div></div></div>
+              <div style="display:flex;align-items:center;gap:8px"><span style="width:52px;font-size:11px;color:var(--ev-ink)">Electric</span><div style="flex:1;height:12px;border-radius:6px;background:var(--line);overflow:hidden"><div style="height:100%;background:var(--ev);border-radius:6px;animation:growE 3.6s cubic-bezier(.2,.8,.2,1) infinite alternate"></div></div></div>
+            </div>
+            <span style="font-size:12px;color:var(--ink2);text-wrap:pretty">Measured diesel vs predicted electric, with and without charging.</span>
+          </div>
+          <div style="flex:1 1 240px;min-width:0;background:var(--card2);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px;transition:transform .35s cubic-bezier(.34,1.45,.64,1),box-shadow .3s;cursor:default" style-hover="transform:translateY(-4px);box-shadow:0 18px 36px -18px var(--shadow)">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px">Phase by phase</b><span style="font-size:11px;font-weight:700;color:var(--ink2)">02</span></div>
+            <div style="height:31px;border-radius:9px;background:repeating-linear-gradient(90deg,var(--p6) 0 64px,var(--p4) 64px 84px,var(--p1) 84px 108px,var(--p5) 108px 124px,var(--p6) 124px 200px,var(--p2) 200px 214px,var(--p0) 214px 240px);animation:slideStrip 9s linear infinite"></div>
+            <span style="font-size:12px;color:var(--ink2);text-wrap:pretty">Cruise, acceleration, braking, stops, idling and charging — minute by minute.</span>
+          </div>
+          <div style="flex:1 1 240px;min-width:0;background:var(--card2);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px;transition:transform .35s cubic-bezier(.34,1.45,.64,1),box-shadow .3s;cursor:default" style-hover="transform:translateY(-4px);box-shadow:0 18px 36px -18px var(--shadow)">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px">Energy &amp; cost</b><span style="font-size:11px;font-weight:700;color:var(--ink2)">03</span></div>
+            <div style="display:flex;align-items:center;gap:12px">
+              <div style="position:relative;flex:1;height:31px;border-radius:9px;background:var(--line);box-shadow:inset 0 0 0 2px var(--line);overflow:hidden">
+                <div style="position:absolute;top:3px;bottom:3px;left:3px;border-radius:6px;background:repeating-linear-gradient(90deg,var(--ev) 0 10px,var(--ev-2) 10px 14px);background-size:28px 100%;animation:batFill 4.2s cubic-bezier(.45,0,.2,1) infinite,flowDash .6s linear infinite"></div>
+                <span style="position:absolute;inset:0;display:grid;place-items:center;font-size:15px;color:var(--on-ev);text-shadow:0 1px 3px rgba(0,0,0,.35);animation:boltPulse 1.4s ease-in-out infinite">⚡</span>
+              </div>
+              <span style="width:6px;height:14px;border-radius:0 3px 3px 0;background:var(--line);margin-left:-10px"></span>
+              <div style="height:1.2em;overflow:hidden;font-size:15px;font-weight:700;letter-spacing:-.02em;color:var(--ev-ink);line-height:1.2em;min-width:56px"><div style="display:flex;flex-direction:column;animation:tickUp 4.2s steps(1,end) infinite"><span>kWh/km</span><span>₹ / km</span><span>kg CO₂</span></div></div>
+            </div>
+            <span style="font-size:12px;color:var(--ink2);text-wrap:pretty">Step-by-step energy from the wheels back to the battery or fuel tank.</span>
+          </div>
+        </div>
+      </div>
+      </sc-if>
+
+      <sc-for list="{{ est.errors }}" as="e" hint-placeholder-count="0">
+        <div style="display:flex;gap:12px;align-items:flex-start;background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line);border-radius:16px;padding:12px 14px">
+          <span style="width:22px;height:22px;border-radius:50%;background:var(--warn-ink);color:var(--warn-bg);display:grid;place-items:center;font-size:13px;font-weight:800;flex:0 0 auto">!</span>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><b style="font-size:13px">{{ e.title }}</b><span style="font-size:13px;text-wrap:pretty">{{ e.msg }}</span></div>
+          <button onClick="{{ e.dismiss }}" title="Dismiss" style="border:0;background:transparent;color:var(--warn-ink);font:inherit;font-size:18px;line-height:1;cursor:pointer;padding:0 4px">×</button>
+        </div>
+      </sc-for>
+
+      <sc-if value="{{ est.stage.on }}" hint-placeholder-val="{{ false }}">
+        <div style="min-height:460px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:30px 16px;animation:appleIn .7s cubic-bezier(.2,.8,.2,1) both">
+          <div style="position:relative;width:96px;height:96px">
+            <div style="position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 30%,var(--ev) 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));animation:spinRing 1.1s linear infinite"></div>
+            <div style="position:absolute;inset:18px;border-radius:50%;background:var(--ev-soft);display:grid;place-items:center;color:var(--ev-ink);font-family:'Bricolage Grotesque',sans-serif;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums">{{ est.stage.pct }}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;max-width:420px">
+            <span style="font-family:'Bricolage Grotesque',sans-serif;font-size:26px;font-weight:800;letter-spacing:-.03em">{{ est.stage.title }}</span>
+            <span style="font-size:13px;color:var(--ink2);word-break:break-word">{{ est.stage.name }}</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;min-width:min(100%,300px)">
+            <sc-for list="{{ est.stage.steps }}" as="s" hint-placeholder-count="5">
+              <div style="display:flex;align-items:center;gap:10px;font-size:13px;font-weight:{{ s.fw }};color:{{ s.fg }};opacity:{{ s.op }};transition:opacity .4s,color .4s">
+                <span style="width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:800;background:{{ s.dotBg }};color:{{ s.dotFg }};box-shadow:{{ s.ring }};transition:background .35s,box-shadow .35s">{{ s.mark }}</span>{{ s.label }}
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ est.multi }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><div style="font-size:15px;font-weight:700">Uploaded trips <span style="font-weight:500;color:var(--ink2)">· tap a row to view it</span></div><div style="font-size:12px;color:var(--ink2)">{{ est.totals }}</div></div>
+          <div style="overflow-x:auto"><div style="min-width:960px;display:flex;flex-direction:column">
+            <div style="display:grid;grid-template-columns:minmax(180px,2fr) minmax(170px,1.6fr) repeat(6,minmax(90px,1fr));gap:12px;padding:6px 12px 10px;font-size:12px;font-weight:600;color:var(--ink2);border-bottom:1px solid var(--line)"><span>Corridor · file</span><span>Route</span><span style="text-align:right">Diesel TAT</span><span style="text-align:right;color:var(--ev-ink)">Electric TAT</span><span style="text-align:right">Diff · with charging</span><span style="text-align:right">Diff · without</span><span style="text-align:right;color:var(--ev-ink)">EV kWh/km</span><span style="text-align:right">Diesel kWh/km</span></div>
+            <sc-for list="{{ est.rows }}" as="r" hint-placeholder-count="2">
+              <button onClick="{{ r.pick }}" style="border:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer;display:grid;grid-template-columns:minmax(180px,2fr) minmax(170px,1.6fr) repeat(6,minmax(90px,1fr));gap:12px;padding:11px 12px;border-bottom:1px solid var(--line);align-items:center;font-size:13px;background:{{ r.bg }};border-radius:12px;transition:background .2s" style-hover="background:var(--card2)">
+                <span style="display:flex;align-items:center;gap:8px;min-width:0"><span style="width:8px;height:8px;border-radius:50%;background:{{ r.dot }};flex:0 0 auto"></span><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.title }}</b><span style="font-size:11px;color:var(--ink2);white-space:nowrap">{{ r.sub2 }}</span></span>
+                <span style="color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.route }}</span>
+                <b style="text-align:right;font-variant-numeric:tabular-nums">{{ r.ice }}</b>
+                <b style="text-align:right;font-variant-numeric:tabular-nums;color:var(--ev-ink)">{{ r.ev }}</b>
+                <b style="text-align:right;font-variant-numeric:tabular-nums;color:{{ r.dc }}">{{ r.diff }}</b>
+                <b style="text-align:right;font-variant-numeric:tabular-nums;color:{{ r.nc }}">{{ r.ndiff }}</b>
+                <span style="text-align:right;font-variant-numeric:tabular-nums;color:var(--ev-ink)">{{ r.eEv }}</span>
+                <span style="text-align:right;font-variant-numeric:tabular-nums">{{ r.eIce }}</span>
+              </button>
+            </sc-for>
+          </div></div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ est.has }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:16px;animation:appleIn .9s cubic-bezier(.16,1,.3,1) both">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap">
+            <div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 360px">
+              <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="font-size:11px;font-weight:700;color:var(--ev-ink);background:var(--ev-soft);border-radius:999px;padding:3px 9px;text-transform:uppercase;letter-spacing:.06em">Selected trip</span><span style="font-family:'Bricolage Grotesque',sans-serif;font-size:22px;font-weight:800;letter-spacing:-.025em;word-break:break-word">{{ es.name }}</span></div>
+              <div style="font-size:12px;color:var(--ink2);text-wrap:pretty">{{ es.sub }} · {{ es.windowText }}</div>
+            </div>
+              <div style="display:flex;gap:8px;align-items:center">
+                <button onClick="{{ est.clear }}" style="border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:600;background:var(--seg);color:var(--ink);padding:8px 14px;border-radius:999px" style-active="transform:scale(.95)">Clear all</button>
+                <label title="Or drop files anywhere on the page" style="display:flex;align-items:center;gap:7px;background:var(--seg);color:var(--ink);border-radius:999px;padding:4px 14px 4px 4px;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap" style-active="transform:scale(.95)"><span style="width:24px;height:24px;border-radius:50%;background:var(--ev);color:var(--on-ev);display:grid;place-items:center;font-size:12px;line-height:1">+</span>Add GPS files<input type="file" multiple accept=".xlsx,.xls,.csv" onChange="{{ est.onPick }}" style="display:none"></label>
+              </div>
+          </div>
+          <div style="animation:appleIn .9s cubic-bezier(.16,1,.3,1) .12s both;position:relative;overflow:hidden;background:var(--card2);border-radius:26px;padding:18px 22px 22px;display:flex;flex-direction:column;gap:16px;min-width:0;box-shadow:inset 0 0 0 1px var(--line)">
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+              <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
+                <span style="font-size:12px;font-weight:700;color:var(--ev-ink);text-transform:uppercase;letter-spacing:.08em">Where the time goes</span>
+                <span style="font-family:'Bricolage Grotesque',sans-serif;font-size:clamp(26px,3.4vw,38px);font-weight:800;letter-spacing:-.03em;line-height:1.05;text-wrap:balance">{{ es.wHead }}</span>
+                <span style="font-size:13px;color:var(--ink2);text-wrap:pretty">{{ es.wSub }}</span>
+              </div>
+              <div style="display:flex;gap:14px;font-size:12px;color:var(--ink2);align-items:center;flex-wrap:wrap"><span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:var(--di)"></span>Diesel (measured)</span><span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:var(--ev)"></span>Electric (predicted)</span></div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <div style="display:flex;align-items:center;gap:10px;flex:1 1 120px;min-width:0;border-radius:14px;padding:8px 12px;background:var(--card);transition:transform .3s cubic-bezier(.34,1.45,.64,1),box-shadow .3s;" style-hover="transform:translateY(-2px);box-shadow:0 10px 22px -14px var(--shadow)"><span style="width:22px;height:22px;border-radius:7px;background:var(--di);color:var(--card);display:grid;place-items:center;font-size:11px;font-weight:800;flex:0 0 auto">D</span><span style="display:flex;flex-direction:column;min-width:0"><span style="font-size:11px;font-weight:600;line-height:1.2;opacity:.8;white-space:nowrap">Diesel · measured</span><span style="font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap">{{ es.ice }}</span><span style="font-size:10px;color:var(--ink2);white-space:nowrap">{{ es.kc.km }} km</span></span></div>
+              <div style="display:flex;align-items:center;gap:10px;flex:1 1 120px;min-width:0;border-radius:14px;padding:8px 12px;background:var(--ev-soft);transition:transform .3s cubic-bezier(.34,1.45,.64,1),box-shadow .3s;color:var(--ev-ink)" style-hover="transform:translateY(-2px);box-shadow:0 10px 22px -14px var(--shadow)"><span style="width:22px;height:22px;border-radius:7px;background:var(--ev);color:var(--on-ev);display:grid;place-items:center;font-size:11px;font-weight:800;flex:0 0 auto">E</span><span style="display:flex;flex-direction:column;min-width:0"><span style="font-size:11px;font-weight:600;line-height:1.2;opacity:.8;white-space:nowrap">Electric · predicted</span><span style="font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap">{{ es.ev }}</span><span style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">charging {{ es.kc.chT }}</span></span></div>
+              <div style="display:flex;align-items:stretch;gap:6px;min-width:0;border-radius:14px;padding:6px;background:var(--card);flex:2 1 240px;transition:transform .3s cubic-bezier(.34,1.45,.64,1),box-shadow .3s" style-hover="transform:translateY(-2px);box-shadow:0 10px 22px -14px var(--shadow)">
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;border-radius:10px;padding:4px 10px;background:{{ es.dBg }};color:{{ es.dFg }}"><span style="font-size:11px;font-weight:600;opacity:.85;white-space:nowrap">With charging</span><span style="font-size:15px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap">{{ es.wcVal }}</span></div>
+                <div style="flex:1.35;min-width:0;display:flex;flex-direction:column;justify-content:center;border-radius:10px;padding:4px 12px;background:{{ es.nBg2 }};color:{{ es.nFg2 }};box-shadow:{{ es.nGlow }}"><span style="font-size:11px;font-weight:700;white-space:nowrap;text-transform:uppercase;letter-spacing:.05em">Without charging</span><span style="font-family:'Bricolage Grotesque',sans-serif;font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap">{{ es.woVal }}</span><span style="font-size:10px;font-weight:600;opacity:.9;white-space:nowrap">{{ es.woTxt }}</span></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;flex:1 1 120px;min-width:0;border-radius:14px;padding:8px 12px;background:var(--card);transition:transform .3s cubic-bezier(.34,1.45,.64,1),box-shadow .3s;" style-hover="transform:translateY(-2px);box-shadow:0 10px 22px -14px var(--shadow)"><span style="width:22px;height:22px;border-radius:7px;background:var(--ink);color:var(--card);display:grid;place-items:center;font-size:11px;font-weight:800;flex:0 0 auto">⚡</span><span style="display:flex;flex-direction:column;min-width:0"><span style="font-size:11px;font-weight:600;line-height:1.2;opacity:.8;white-space:nowrap">Energy per km</span><span style="font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap"><span style="color:var(--ev-ink)">{{ es.eEv }}</span><span style="font-size:12px;color:var(--ink2)"> vs {{ es.eIce }}</span></span><span style="font-size:10px;color:var(--ink2);white-space:nowrap">kWh/km · {{ es.eSave }}</span></span></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;background:var(--card);border-radius:18px;padding:16px 18px">
+              <sc-for list="{{ es.wTot }}" as="a" hint-placeholder-count="2">
+                <div style="display:grid;grid-template-columns:72px minmax(0,1fr) 78px;gap:12px;align-items:center">
+                  <b style="font-size:13px;color:{{ a.fg }}">{{ a.label }}</b>
+                  <div style="height:34px;border-radius:10px;background:var(--seg);overflow:hidden"><div style="height:100%;width:{{ a.w }}%;background:{{ a.bg }};border-radius:10px;transition:width .9s cubic-bezier(.2,.8,.2,1)"></div></div>
+                  <b style="font-size:18px;letter-spacing:-.02em;text-align:right;font-variant-numeric:tabular-nums;color:{{ a.fg }}">{{ a.v }}</b>
+                </div>
+              </sc-for>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:stretch">
+              <div style="flex:3 1 520px;min-width:0;background:var(--card);border-radius:18px;padding:18px 18px 12px;display:flex;flex-direction:column;gap:8px">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:14px">Phase by phase</b><span style="font-size:11px;color:var(--ink2)">minutes · hover or tap a phase for details</span></div>
+                <div style="display:flex;min-width:0">
+                  <div style="position:relative;flex:0 0 40px;height:280px"><sc-for list="{{ es.wAxis }}" as="t" hint-placeholder-count="5"><span style="position:absolute;right:8px;top:{{ t.y }}%;transform:translateY(-50%);font-size:11px;color:var(--ink2);font-variant-numeric:tabular-nums">{{ t.v }}</span></sc-for></div>
+                  <div style="flex:1;min-width:0;overflow-x:auto"><div style="min-width:480px;display:flex;flex-direction:column;gap:8px">
+                    <div style="position:relative;height:280px">
+                      <sc-for list="{{ es.wAxis }}" as="t" hint-placeholder-count="5"><div style="position:absolute;left:0;right:0;top:{{ t.y }}%;border-top:1px {{ t.ls }} var(--line)"></div></sc-for>
+                      <div style="position:absolute;inset:0;display:flex">
+                        <sc-for list="{{ es.wt }}" as="g" hint-placeholder-count="7">
+                          <div onMouseEnter="{{ g.enter }}" onClick="{{ g.enter }}" style="flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:5px;padding:0 6px;border-radius:12px;background:{{ g.colBg }};opacity:{{ g.colOp }};cursor:pointer;transition:background .25s,opacity .25s">
+                            <div style="flex:1;max-width:40px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center">
+                              <span style="font-size:10px;font-weight:700;margin-bottom:4px;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.1;text-align:center">{{ g.ivS }}</span>
+                              <div style="width:100%;height:{{ g.ih }}%;min-height:2px;background:var(--di);border-radius:8px 8px 3px 3px;transform-origin:bottom;transform:scaleY({{ g.sc }});transition:height .9s cubic-bezier(.2,.8,.2,1),transform .35s cubic-bezier(.34,1.45,.64,1)"></div>
+                            </div>
+                            <div style="flex:1;max-width:40px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center">
+                              <span style="font-size:10px;font-weight:700;margin-bottom:4px;white-space:nowrap;color:var(--ev-ink);font-variant-numeric:tabular-nums;line-height:1.1;text-align:center">{{ g.evS }}</span>
+                              <div style="width:100%;height:{{ g.eh }}%;min-height:2px;background:var(--ev);border-radius:8px 8px 3px 3px;box-shadow:{{ g.glow }};transform-origin:bottom;transform:scaleY({{ g.sc }});transition:height .9s cubic-bezier(.2,.8,.2,1),transform .35s cubic-bezier(.34,1.45,.64,1),box-shadow .3s"></div>
+                            </div>
+                          </div>
+                        </sc-for>
+                      </div>
+                    </div>
+                    <div style="display:flex;border-top:1px solid var(--line);padding-top:8px">
+                      <sc-for list="{{ es.wt }}" as="g" hint-placeholder-count="7">
+                        <div onMouseEnter="{{ g.enter }}" onClick="{{ g.enter }}" style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;text-align:center">
+                          <span style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:{{ g.fw }};line-height:1.2;color:var(--ink)"><span style="width:8px;height:8px;border-radius:2px;background:{{ g.bg }};flex:0 0 auto"></span>{{ g.label }}</span>
+                          <span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;background:{{ g.dBg }};color:{{ g.dFg }};white-space:nowrap">{{ g.d }}</span>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </div></div>
+                </div>
+              </div>
+              <div style="flex:1 1 230px;min-width:0;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px;background:{{ es.wSel.bg }};color:{{ es.wSel.fg }};transition:background .35s">
+                <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;opacity:.8">Selected phase</span>
+                <span style="display:flex;align-items:center;gap:8px;font-family:'Bricolage Grotesque',sans-serif;font-size:26px;font-weight:800;letter-spacing:-.025em;line-height:1.05"><span style="width:14px;height:14px;border-radius:4px;background:{{ es.wSel.dot }};box-shadow:0 0 0 2px {{ es.wSel.ring }}"></span>{{ es.wSel.name }}</span>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                  <div style="background:{{ es.wSel.tile }};border-radius:12px;padding:10px 12px"><div style="font-size:11px;opacity:.8">Diesel</div><div style="font-size:20px;font-weight:700;font-variant-numeric:tabular-nums">{{ es.wSel.iv }}</div></div>
+                  <div style="background:{{ es.wSel.tile }};border-radius:12px;padding:10px 12px"><div style="font-size:11px;opacity:.8">Electric</div><div style="font-size:20px;font-weight:700;font-variant-numeric:tabular-nums">{{ es.wSel.ev }}</div></div>
+                </div>
+                <div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:30px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums">{{ es.wSel.d }}</span><span style="font-size:12px;font-weight:600;opacity:.85">{{ es.wSel.dTxt }}</span></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                  <div style="background:{{ es.wSel.tile }};border-radius:12px;padding:10px 12px"><div style="font-size:11px;opacity:.8">Distance</div><div style="font-size:15px;font-weight:700;font-variant-numeric:tabular-nums">{{ es.wSel.dist }}</div></div>
+                  <div style="background:{{ es.wSel.tile }};border-radius:12px;padding:10px 12px"><div style="font-size:11px;opacity:.8">Speed · D → E</div><div style="font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap">{{ es.wSel.spd }}</div></div>
+                </div>
+                <div style="font-size:12px;line-height:1.45;opacity:.92;text-wrap:pretty">{{ es.wSel.note }}</div>
+                <div style="display:flex;flex-direction:column;gap:5px;margin-top:auto">
+                  <div style="display:flex;justify-content:space-between;font-size:11px;opacity:.85"><span>Share of diesel trip</span><b>{{ es.wSel.si }}</b></div>
+                  <div style="height:6px;border-radius:3px;background:{{ es.wSel.tile }};overflow:hidden"><div style="height:100%;width:{{ es.wSel.siW }}%;background:{{ es.wSel.barD }};border-radius:3px;transition:width .6s cubic-bezier(.2,.8,.2,1)"></div></div>
+                  <div style="display:flex;justify-content:space-between;font-size:11px;opacity:.85;margin-top:4px"><span>Share of electric trip</span><b>{{ es.wSel.se }}</b></div>
+                  <div style="height:6px;border-radius:3px;background:{{ es.wSel.tile }};overflow:hidden"><div style="height:100%;width:{{ es.wSel.seW }}%;background:{{ es.wSel.barE }};border-radius:3px;transition:width .6s cubic-bezier(.2,.8,.2,1)"></div></div>
+                </div>
+              </div>
+            </div>
+            <div style="font-size:12px;color:var(--ink2);text-wrap:pretty">{{ es.hNote }}</div>
+            <div style="font-size:11px;color:var(--ink2);text-wrap:pretty;line-height:1.4;font-size:12px;padding:0 4px;margin-top:-8px">{{ es.modelLine }} · energy, cost and CO₂ from the TAT pipeline's physics model<br>EV specs: {{ es.specsLine }}</div>
+          </div>
+
+
+          <sc-if value="{{ es.tEn }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;flex-direction:column;gap:16px;animation:appleIn .9s cubic-bezier(.16,1,.3,1) .26s both">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px">
+              <sc-for list="{{ es.enCards }}" as="c" hint-placeholder-count="5">
+                <div title="{{ c.tip }}" style="background:{{ c.bg }};color:{{ c.fg }};border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:3px;min-width:0;box-shadow:0 0 0 1px var(--line)"><span style="font-size:12px;font-weight:600;opacity:.85">{{ c.label }}</span><span style="font-size:24px;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums">{{ c.value }}</span><span style="font-size:12px;opacity:.85">{{ c.sub }}</span></div>
+              </sc-for>
+            </div>
+            <div style="position:relative;overflow:hidden;background:var(--card2);border-radius:26px;padding:20px 22px 22px;display:flex;flex-direction:column;gap:16px;min-width:0;box-shadow:inset 0 0 0 1px var(--line)">
+              <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap">
+                <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
+                  <span style="font-size:12px;font-weight:700;color:var(--ev-ink);text-transform:uppercase;letter-spacing:.08em">Energy, step by step</span>
+                  <span style="font-family:'Bricolage Grotesque',sans-serif;font-size:clamp(22px,2.8vw,32px);font-weight:800;letter-spacing:-.03em;line-height:1.05;text-wrap:balance">{{ es.wf.head }}</span>
+                  <span style="font-size:12px;color:var(--ink2)">{{ es.km }} · from the wheels back to the {{ es.wf.src }} · hover a step</span>
+                </div>
+                <div style="position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--seg);border-radius:999px;padding:3px;width:220px;max-width:100%">
+                  <div style="position:absolute;top:3px;bottom:3px;left:calc(3px + (100% - 6px) * {{ es.wf.f }});width:calc((100% - 6px) / 2);background:{{ es.wf.pill }};border-radius:999px;box-shadow:0 2px 8px var(--shadow);transition:left .45s cubic-bezier(.34,1.45,.64,1),background .3s"></div>
+                  <sc-for list="{{ es.wf.tabs }}" as="t" hint-placeholder-count="2"><button onClick="{{ t.pick }}" style="position:relative;z-index:1;border:0;background:transparent;font:inherit;font-size:13px;font-weight:700;color:{{ t.fg }};padding:8px 12px;cursor:pointer;border-radius:999px;white-space:nowrap;transition:color .3s" style-active="transform:scale(.94)">{{ t.label }}</button></sc-for>
+                </div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:stretch">
+                <div style="flex:3 1 480px;min-width:0;background:var(--card);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:2px">
+                  <sc-for list="{{ es.wf.steps }}" as="r" hint-placeholder-count="7">
+                    <div onMouseEnter="{{ r.enter }}" onClick="{{ r.enter }}" style="display:grid;grid-template-columns:28px minmax(120px,190px) minmax(0,1fr) 92px;gap:12px;align-items:center;padding:7px 8px;border-radius:12px;cursor:pointer;background:{{ r.rowBg }};opacity:{{ r.op }};transition:background .25s,opacity .25s">
+                      <span style="width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;background:{{ r.icBg }};color:{{ r.icFg }}">{{ r.sym }}</span>
+                      <span style="font-size:13px;font-weight:{{ r.fw }};line-height:1.25;min-width:0">{{ r.label }}</span>
+                      <div style="position:relative;height:{{ r.hh }}px;border-radius:7px;background:var(--seg)">
+                        <div style="position:absolute;top:0;bottom:0;left:{{ r.x }}%;width:{{ r.w }}%;min-width:3px;border-radius:7px;background:{{ r.bg }};box-shadow:{{ r.glow }};transition:left .8s cubic-bezier(.2,.8,.2,1),width .8s cubic-bezier(.2,.8,.2,1),box-shadow .3s"></div>
+                        <div style="position:absolute;top:-3px;bottom:-3px;left:{{ r.cx }}%;width:0;border-left:1px dashed var(--ink2);opacity:{{ r.conn }}"></div>
+                      </div>
+                      <span style="display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums"><b style="font-size:14px;color:{{ r.vfg }};white-space:nowrap">{{ r.v }}</b><span style="font-size:10px;color:var(--ink2);white-space:nowrap">{{ r.pk }}</span></span>
+                    </div>
+                  </sc-for>
+                </div>
+                <div style="flex:1 1 230px;min-width:0;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px;background:{{ es.wf.sel.bg }};color:{{ es.wf.sel.fg }};transition:background .35s">
+                  <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;opacity:.8">Step {{ es.wf.sel.n }} of {{ es.wf.n }}</span>
+                  <span style="font-family:'Bricolage Grotesque',sans-serif;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.1">{{ es.wf.sel.label }}</span>
+                  <div style="display:flex;align-items:baseline;gap:6px"><span style="font-size:34px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums">{{ es.wf.sel.v }}</span><span style="font-size:13px;font-weight:600;opacity:.85">{{ es.wf.sel.pk }}</span></div>
+                  <div style="font-size:12px;line-height:1.5;opacity:.92;text-wrap:pretty">{{ es.wf.sel.note }}</div>
+                  <div style="margin-top:auto;display:flex;flex-direction:column;gap:5px">
+                    <div style="display:flex;justify-content:space-between;font-size:11px;opacity:.85"><span>Share of energy used</span><b>{{ es.wf.sel.share }}</b></div>
+                    <div style="height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden"><div style="height:100%;width:{{ es.wf.sel.shareW }}%;background:currentColor;border-radius:3px;transition:width .6s cubic-bezier(.2,.8,.2,1)"></div></div>
+                  </div>
+                </div>
+              </div>
+              <div style="display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--ink2);background:var(--card);border-radius:14px;padding:11px 14px;text-wrap:pretty"><span style="width:7px;height:7px;border-radius:50%;background:var(--ev);margin-top:6px;flex:0 0 auto"></span><span>{{ es.enHint }}</span></div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:16px">
+              <div style="flex:2 1 460px;background:var(--card2);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0">
+                <div><div style="font-size:17px;font-weight:700">Where the energy goes</div><div style="font-size:12px;color:var(--ink2);margin-top:2px">kWh per km · striped bar = recovered by braking</div></div>
+                <sc-for list="{{ es.enBars }}" as="r" hint-placeholder-count="2">
+                  <div style="display:flex;flex-direction:column;gap:8px">
+                    <div style="display:flex;justify-content:space-between;gap:12px;font-size:14px"><b style="color:{{ r.fg }}">{{ r.name }}</b><span style="color:var(--ink2);white-space:nowrap"><b style="color:var(--ink)">{{ r.total }}</b> kWh/km</span></div>
+                    <div style="display:flex;height:30px;border-radius:10px;overflow:hidden;background:var(--card);gap:2px"><sc-for list="{{ r.segs }}" as="s" hint-placeholder-count="4"><div title="{{ s.tip }}" style="width:{{ s.w }}%;background:{{ s.bg }};transition:width .8s cubic-bezier(.2,.8,.2,1)"></div></sc-for></div>
+                    <div style="display:flex;height:8px;border-radius:4px;overflow:hidden"><div style="width:{{ r.rw }}%;background:repeating-linear-gradient(45deg,var(--ev-2) 0 4px,var(--ev-3) 4px 8px)"></div></div>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--ink2)"><sc-for list="{{ r.segs }}" as="s" hint-placeholder-count="4"><span style="display:flex;align-items:center;gap:6px"><span style="width:9px;height:9px;border-radius:3px;background:{{ s.bg }}"></span>{{ s.name }} <b style="color:var(--ink)">{{ s.v }}</b></span></sc-for><span>Recovered <b style="color:var(--ink)">−{{ r.regen }}</b></span></div>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+          </sc-if>
+        </div>
+      </sc-if>
+    </section>
+
+    <footer style="display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--ink2);padding:6px 6px 14px;border-top:1px solid var(--line);margin-top:4px;text-wrap:pretty">
+      <sc-if value="{{ est.has }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding-top:8px">
+          <span style="font-weight:700;color:var(--ink);text-transform:uppercase;letter-spacing:.06em;font-size:11px">Assumptions used</span>
+          <sc-for list="{{ es.assume }}" as="a" hint-placeholder-count="8"><span title="{{ a.tip }}" style="white-space:nowrap">{{ a.label }} <b style="color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums">{{ a.value }}</b></span></sc-for>
+        </div>
+      </sc-if>
+      <div>{{ model.foot }}</div>
+    </footer>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const PH=['Charging','Stop','Idle','Inching','Accel','Decel','Cruise'];
+const PHP=['Charging','Stopped','Idling','Creeping','Speeding up','Slowing down','Cruising'];
+const PCOL=PH.map((_,i)=>'var(--p'+i+')');
+const LS_KEY='tatDash.excel.v1',TH_KEY='tatDash.theme.v2';
+const corList=T=>['All',...[...new Set(T.map(t=>t.cor))].sort()];
+const META={
+  'All':{label:'All corridors',short:'All',sub:'Chennai · Pondicherry · Bengaluru'},
+  'Chennai ↔ Pondicherry':{label:'Chennai ↔ Pondicherry',short:'Pondicherry',sub:'Coastal · climb ≈ 5 m'},
+  'Maduravoyal ↔ Silk Board':{label:'Maduravoyal ↔ Silk Board',short:'Silk Board',sub:'Chennai–Bengaluru · climb ≈ 885 m'},
+  'Maduravoyal ↔ Madiwala':{label:'Maduravoyal ↔ Madiwala',short:'Madiwala',sub:'Chennai–Bengaluru · climb ≈ 880 m'}
+};
+const metaOf=(c,T)=>META[c]||{label:c,short:c.split('↔').pop().trim(),sub:[...new Set(T.filter(t=>t.cor===c).map(t=>t.dir))].join(' · ')||'New corridor'};
+const dirShort=d=>{const p=String(d).split(/→|->|↔| to /);return p.length>1?'To '+p[p.length-1].trim():d};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const sum=(a,k)=>a.reduce((s,x)=>s+(x[k]||0),0);
+const sumF=(a,f)=>a.reduce((s,x)=>s+(f(x)||0),0);
+const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
+const ease=t=>1-Math.pow(1-t,3);
+const dLabel=s=>{if(!s)return'';const [y,m,d]=s.split('-');return d+' '+MON[+m-1]};
+const hm=m=>{m=Math.round(m||0);const neg=m<0;m=Math.abs(m);return(neg?'−':'')+Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m'};
+const sMin=m=>(m>=0?'+':'−')+Math.abs(Math.round(m))+' min';
+const clk=h=>{h=((h%24)+24)%24;let H=Math.floor(h),m=Math.round((h-H)*60);if(m===60){H=(H+1)%24;m=0}return String(H).padStart(2,'0')+':'+String(m).padStart(2,'0')};
+const inr=v=>Math.round(v||0).toLocaleString('en-IN');
+const chrono=(a,b)=>a.date===b.date?a.start-b.start:a.date.localeCompare(b.date);
+const seg=(n,i)=>({cols:'repeat('+n+',minmax(0,1fr))',f:(Math.max(0,i)/n).toFixed(4),w:(1/n).toFixed(4)});
+function agg(a){const km=sum(a,'km')||1,E=sum(a,'E'),L=sum(a,'L'),tH=sum(a,'tripH')||1;return{n:a.length,km,rawKm:sum(a,'km'),E,L,sec:E/km,cpk:sum(a,'cost')/km,kmL:L?km/L:0,pt:E?sum(a,'wheel')/E:0,prop:sum(a,'prop')/km,aux:sum(a,'aux')/km,idle:sum(a,'idle')/km,regen:sum(a,'regen')/km,tat:avg(a.map(x=>x.tripH*60)),chg:avg(a.map(x=>x.t[0]||0)),spd:avg(a.map(x=>x.spd)),cpt:avg(a.map(x=>x.cost)),mov:sum(a,'movH')/tH,avgKm:avg(a.map(x=>x.km))}}
+function resample(v,N){if(!v.length)return Array(N).fill(0);if(v.length===1)return Array(N).fill(v[0]);return Array.from({length:N},(_,i)=>{const p=i*(v.length-1)/(N-1),a=Math.floor(p),b=Math.min(a+1,v.length-1);return v[a]+(v[b]-v[a])*(p-a)})}
+function smooth(pts){let d='M'+pts[0][0].toFixed(1)+','+pts[0][1].toFixed(1);for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;d+=' C'+(p1[0]+(p2[0]-p0[0])/6).toFixed(1)+','+(p1[1]+(p2[1]-p0[1])/6).toFixed(1)+' '+(p2[0]-(p3[0]-p1[0])/6).toFixed(1)+','+(p2[1]-(p3[1]-p1[1])/6).toFixed(1)+' '+p2[0].toFixed(1)+','+p2[1].toFixed(1)}return d}
+const sparkOf=v=>{const r=resample(v,12),lo=Math.min(...r),hi=Math.max(...r);const sp=hi-lo||1;return smooth(r.map((y,i)=>[i*100/11,40-(y-lo)/sp*36-2]))};
+const CHM={
+  tat:{label:'Time on route',title:'Time on route, trip by trip',unit:'',unitLong:'hours per trip · electric incl. charging',val:t=>t.tripH*60,fmt:v=>hm(v)},
+  energy:{label:'Energy per km',title:'Energy per km, trip by trip',unit:'kWh/km',unitLong:'kWh per km',val:t=>t.sec,fmt:v=>v.toFixed(2)},
+  speed:{label:'Moving speed',title:'Moving speed, trip by trip',unit:'km/h',unitLong:'km/h while moving',val:t=>t.spd,fmt:v=>v.toFixed(1)}
+};
+
+class Component extends DCLogic {
+  state={cor:'All',p:1,tab:'tat',chart:'tat',phMode:'time',sort:{k:'date',d:1},scrub:-1,theme:'auto',sheet:null,league:'All',hdrH:72};
+  hdrRef=React.createRef();slRef=React.createRef();spRef=React.createRef();
+  measure=()=>{const el=this.hdrRef.current;if(!el)return;const hh=Math.round(el.getBoundingClientRect().height);if(hh!==this.state.hdrH)this.setState({hdrH:hh})};
+  componentDidMount(){
+    try{const s=JSON.parse(localStorage.getItem(LS_KEY)||'null');if(s&&s.trips&&s.trips.length){this.custom=s.trips;this.setState({src:s.meta})}}catch(e){}
+    try{const th=localStorage.getItem(TH_KEY);if(th){this.applyTheme(th);this.setState({theme:th})}}catch(e){}
+    if(!window.TAT_TRIPS){this.iv=setInterval(()=>{if(window.TAT_TRIPS){clearInterval(this.iv);this.forceUpdate()}},60)}
+    this.dd=0;
+    const hasF=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
+    this.onDE=e=>{if(hasF(e)){e.preventDefault();this.dd++;this.setState({dragging:true})}};
+    this.onDL=()=>{this.dd=Math.max(0,this.dd-1);if(!this.dd)this.setState({dragging:false})};
+    this.onDO=e=>{if(hasF(e))e.preventDefault()};
+    this.onDrop=e=>{const fl=e.dataTransfer?[...e.dataTransfer.files]:[];this.dd=0;this.setState({dragging:false,dzOver:false});if(fl.length){e.preventDefault();this.addFiles(fl)}};
+    this.onKey=e=>{const s=this.state.sheet;if(!s)return;if(e.key==='Escape')this.setState({sheet:null});else if(s.kind==='trip'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){const id=e.key==='ArrowRight'?this.nextId:this.prevId;if(id)this.setState({sheet:{kind:'trip',id}})}};
+    this.measure();if(window.ResizeObserver&&this.hdrRef.current){this.ro=new ResizeObserver(this.measure);this.ro.observe(this.hdrRef.current)}window.addEventListener('resize',this.measure);
+    window.addEventListener('dragenter',this.onDE);window.addEventListener('dragleave',this.onDL);window.addEventListener('dragover',this.onDO);window.addEventListener('drop',this.onDrop);window.addEventListener('keydown',this.onKey);
+  }
+  componentDidUpdate(){document.body.style.overflow=this.state.sheet?'hidden':''}
+  componentWillUnmount(){clearTimeout(this.optT);clearInterval(this.stT);if(this.ro)this.ro.disconnect();window.removeEventListener('resize',this.measure);clearInterval(this.iv);cancelAnimationFrame(this.raf);document.body.style.overflow='';['dragenter','dragleave','dragover','drop','keydown'].forEach((n,i)=>window.removeEventListener(n,[this.onDE,this.onDL,this.onDO,this.onDrop,this.onKey][i]))}
+  async routeFiles(files){
+    const gps=[];
+    for(const f of files){
+      if(!/\.(xlsx|xlsm|xls|csv)$/i.test(f.name)){this.pushErr(f.name,'This file type isn\'t supported. Use .xlsx, .xls or .csv.');continue}
+      let isSummary=false;
+      if(/\.xls[xm]$/i.test(f.name)&&window.XLSX){try{const wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array',bookSheets:true});isSummary=wb.SheetNames.includes('Trip_Input')}catch(e){}}
+      if(isSummary)this.loadFile(f);else gps.push(f);
+    }
+    if(gps.length)this.addFiles(gps);
+  }
+  pushErr(title,msg){this.estErrs=(this.estErrs||[]).concat([{id:++this.estSeq||(this.estSeq=1),title,msg}]);this.forceUpdate()}
+  addFiles(files){
+    this.items=this.items||[];this.estSeq=this.estSeq||0;
+    let first=null;
+    for(const f of files){
+      if(!/\.(xlsx|xls|csv)$/i.test(f.name)){this.pushErr(f.name,'This file type isn\'t supported. Use .xlsx, .xls or .csv.');continue}
+      const it={id:++this.estSeq,file:f,name:f.name,opts:{scope:'COMBINED',bat:'',kpk:'',eff:'',kw:'',dep:'',arr:''},touched:false,r:null,err:null,busy:true,tok:0};
+      this.items.push(it);if(!first)first=it;this.runEst(it);
+    }
+    if(first)this.setState({estSel:first.id});else this.forceUpdate();
+  }
+  runEst(it){
+    const tok=++it.tok,o=it.opts,opt={scope:o.scope||'COMBINED'};
+    const pd=s=>{const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/);return m?Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)):NaN};
+    const s=pd(o.dep),e=pd(o.arr);
+    if(Number.isFinite(s))opt.startMs=s;
+    if(Number.isFinite(e))opt.endMs=e;
+    it.busy=true;it.err=null;const first=!it.r;if(first&&!it.t0)it.t0=Date.now();
+    if(first&&!this.stT)this.stT=setInterval(()=>{if(!(this.items||[]).some(x=>x.busy&&!x.r)){clearInterval(this.stT);this.stT=null}this.forceUpdate()},120);
+    this.forceUpdate();
+    const later=fn=>{const w=first?Math.max(0,2600-(Date.now()-it.t0)):0;if(w)setTimeout(()=>{if(tok===it.tok)fn()},w);else fn()};
+    const done=()=>{it.busy=false;this.forceUpdate()};
+    try{
+      if(!window.TAT)throw new Error('The estimator didn\'t load. Reload the page and try again.');
+      if(Number.isFinite(s)&&Number.isFinite(e)&&e<=s)throw new Error('Arrival must be after departure.');
+      if(it.touched){
+        const sp={batteryKWh:+o.bat,kWhPerKm:+o.kpk,chargingEff:+o.eff,chargerKW:+o.kw};
+        if(!(sp.batteryKWh>0))throw new Error('Battery must be a positive number of kWh.');
+        if(!(sp.kWhPerKm>0))throw new Error('Energy use must be a positive number of kWh/km.');
+        if(!(sp.chargingEff>0&&sp.chargingEff<=1))throw new Error('Charging efficiency must be between 0 and 1, e.g. 0.9.');
+        if(!(sp.chargerKW>0))throw new Error('Charger power must be a positive number of kW.');
+        opt.specs=sp;
+      }
+      TAT.estimateFile(it.file,opt).then(r=>{if(tok!==it.tok)return;later(()=>{it.r=r;
+        if(!it.touched&&r.specs){o.bat=String(r.specs.batteryKWh);o.kpk=String(r.specs.kWhPerKm);o.eff=String(r.specs.chargingEff);o.kw=String(r.specs.chargerKW)}
+        done()})}).catch(err=>{if(tok!==it.tok)return;later(()=>{it.err=(err&&err.message)||String(err);done()})});
+    }catch(err){it.err=err.message||String(err);done()}
+  }
+  setOpt(id,k,v){const it=(this.items||[]).find(x=>x.id===id);if(!it)return;it.opts[k]=v;if(['bat','kpk','eff','kw'].includes(k))it.touched=true;this.forceUpdate();clearTimeout(this.optT);this.optT=setTimeout(()=>this.runEst(it),k==='scope'?0:500)}
+  estVals(){
+    const items=this.items||[];
+    const fmt=(window.TAT&&TAT.fmtHM)||(m=>String(Math.round(m)));
+    const MONS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const p2=n=>String(n).padStart(2,'0');
+    const dt=ms=>{if(!Number.isFinite(ms))return'';const d=new Date(ms);return p2(d.getUTCDate())+' '+MONS[d.getUTCMonth()]+' '+d.getUTCFullYear()+' '+p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())};
+    const clkU=ms=>{const d=new Date(ms);return p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())};
+    const signed=m=>(m>0?'+':'')+fmt(m);
+    const tripTitle=r=>{if(!r.route)return'Unrecognised route';const same=ok.filter(x=>x.r.route&&x.r.route.id===r.route.id);const i=same.findIndex(x=>x.r===r);return r.route.corridor+(same.length>1?' · trip '+(i+1):'')};
+    const tripSub=r=>r.route?r.route.direction:'Route not recognised from the GPS start and end';
+    const errors=(this.estErrs||[]).map(e=>({title:e.title,msg:e.msg,dismiss:()=>{this.estErrs=this.estErrs.filter(x=>x.id!==e.id);this.forceUpdate()}}));
+    items.forEach(it=>{if(it.err&&!it.busy)errors.push({title:it.r?it.name+' — couldn\'t re-estimate with these inputs':'Couldn\'t read '+it.name,msg:it.err,dismiss:()=>{if(it.r)it.err=null;else this.items=this.items.filter(x=>x!==it);this.forceUpdate()}})});
+    const ok=items.filter(it=>it.r);
+    const selId=ok.some(x=>x.id===this.state.estSel)?this.state.estSel:(ok[0]&&ok[0].id);
+    const over=!!this.state.dzOver;
+    const est={any:items.length>0||errors.length>0,errors,busy:items.filter(it=>it.busy&&!it.r).map(it=>({name:it.name})),multi:ok.length>1,has:false,
+      dzLine:over?'var(--ev)':'var(--n2)',dzBg:over?'var(--ev-soft)':'transparent',dzPad:ok.length?'14px 18px':'40px 18px',
+      onPick:e=>{const fl=[...(e.target.files||[])];e.target.value='';if(fl.length)this.addFiles(fl)},
+      onOver:e=>{e.preventDefault();e.stopPropagation();if(!this.state.dzOver)this.setState({dzOver:true})},
+      onLeave:e=>{if(e.currentTarget.contains(e.relatedTarget))return;this.setState({dzOver:false})},
+      onDrop:e=>{e.preventDefault();e.stopPropagation();this.dd=0;const fl=[...(e.dataTransfer.files||[])];this.setState({dzOver:false,dragging:false});if(fl.length)this.addFiles(fl)},
+      clear:()=>{this.items=[];this.estErrs=[];this.setState({estSel:null})},
+      dzTitle:over?'Release to estimate':'Drop GPS files here',dzScale:over?1.02:1,
+      fmts:['.xlsx','.xls','.csv','GPS device export','Mobile export'],
+      sample:async()=>{try{const b=await (await fetch('test_gps_sample.csv')).blob();this.addFiles([new File([b],'sample_trip.csv')])}catch(e){this.pushErr('Sample trip','Couldn\'t load the sample file.')}},empty:ok.length===0&&!items.some(x=>x.busy&&!x.r),
+      stage:(()=>{const b=ok.length?null:items.find(x=>x.busy&&!x.r);if(!b)return{on:false};const STEPS=['Reading GPS points','Cleaning and segmenting the trip','Classifying driving phases','Predicting the electric trip','Working out energy and charging'];
+        const el=Date.now()-(b.t0||Date.now()),f=Math.min(.97,el/2600),cur=Math.min(STEPS.length-1,Math.floor(f*STEPS.length));
+        return{on:true,title:'Analysing your trip',name:b.name,pct:Math.round(f*100)+'%',steps:STEPS.map((label,i)=>{const done=i<cur,on=i===cur;return{label,mark:done?'✓':on?'':'',fw:on?700:500,fg:on||done?'var(--ink)':'var(--ink2)',op:i>cur?.45:1,dotBg:done?'var(--ev)':on?'var(--ev-soft)':'var(--seg)',dotFg:'var(--on-ev)',ring:on?'0 0 0 2px var(--ev)':'none'}})}})(),
+      totals:ok.length>1?(()=>{const n=ok.length,si=ok.reduce((s,x)=>s+x.r.ice.tat,0),se=ok.reduce((s,x)=>s+x.r.ev.tat,0),km=ok.reduce((s,x)=>s+x.r.ice.dist,0),ee=ok.reduce((s,x)=>s+x.r.eEv.kWh,0),ed=ok.reduce((s,x)=>s+x.r.eIce.kWh,0);return n+' trips · '+Math.round(km)+' km · avg diesel '+fmt(si/n)+' · avg electric '+fmt(se/n)+' · energy '+(ee/km).toFixed(2)+' vs '+(ed/km).toFixed(2)+' kWh/km'})():'',
+      rows:ok.map(it=>{const r=it.r,d=r.ev.tat-r.ice.tat,nd=(r.ev.tatBeforeCharging??(r.ev.tat-(r.ev.t.CHARGING||0)))-r.ice.tat;return{title:tripTitle(r),sub2:it.name,ndiff:signed(nd),nc:nd<0?'var(--ev-ink)':'var(--ink)',eEv:Number.isFinite(r.eEv.perKm)?r.eEv.perKm.toFixed(2):'–',eIce:Number.isFinite(r.eIce.perKm)?r.eIce.perKm.toFixed(2):'–',name:it.name,route:r.route?r.route.direction:'Route not recognised',ice:fmt(r.ice.tat),ev:fmt(r.ev.tat),diff:signed(d),dc:d<0?'var(--ev-ink)':'var(--ink)',dot:d<0?'var(--ev)':'var(--di)',bg:it.id===selId?'var(--ev-soft)':'transparent',pick:()=>this.setState({estSel:it.id})}})};
+    const it=ok.find(x=>x.id===selId);
+    let es={o:{dep:'',arr:'',route:'',chg:''},groups:[],yTicks:[],xTicks:[],stops:[],routeOpts:[],spdPath:''};
+    if(it){
+      est.has=true;
+      const r=it.r,o=it.opts;
+      let c=this._ec;
+      if(!c||c.r!==r){
+        const seg=r.seg||[];
+        const t0=seg.length?seg[0].t:0,t1=seg.length?seg[seg.length-1].t:1,span=Math.max(1,t1-t0);
+        const vmaxRaw=Math.max(10,...seg.map(x=>Number.isFinite(x.v)?x.v:0));
+        const vmax=Math.ceil(vmaxRaw/20)*20;
+        const step=Math.max(1,Math.floor(seg.length/1400));
+        let path='';
+        for(let i=0;i<seg.length;i+=step){const x=seg[i];if(!Number.isFinite(x.v))continue;path+=(path?'L':'M')+((x.t-t0)/span*1000).toFixed(1)+','+(200-Math.max(0,x.v)/vmax*200).toFixed(1)}
+        const runs=[];let cur=null;
+        for(let i=0;i<seg.length;i++){const x=seg[i];if(x.phase==='STOP'){const a=i>0?seg[i-1].t:x.t;if(cur&&a-cur.b<=1000*60)cur.b=x.t;else{cur={a,b:x.t};runs.push(cur)}}else if(cur&&x.phase&&x.phase!=='STOP'){cur=null}}
+        const stops=runs.filter(s=>s.b>s.a).map(s=>({x:((s.a-t0)/span*100).toFixed(3),w:((s.b-s.a)/span*100).toFixed(3),tip:'Stop · '+clkU(s.a)+'–'+clkU(s.b)+' · '+Math.round((s.b-s.a)/60000)+' min'}));
+        const yTicks=[];const ys=vmax>80?20:10;for(let v=vmax;v>=0;v-=ys)yTicks.push({v:String(v),y:(1-v/vmax)*100});
+        const xTicks=[0,.25,.5,.75,1].map(f=>({v:clkU(t0+f*span),x:f*100,tx:f===0?'0':f===1?'-100%':'-50%'}));
+        const P=TAT.PHASES,mx=Math.max(1,...P.map(p=>Math.max(r.ice.t[p]||0,r.ev.t[p]||0)));
+        const groups=P.map(p=>({label:TAT.PHASE_LABEL[p],iv:Math.round(r.ice.t[p]||0),ev:Math.round(r.ev.t[p]||0),ih:((r.ice.t[p]||0)/mx*88).toFixed(2),eh:((r.ev.t[p]||0)/mx*88).toFixed(2)}));
+        const stopMin=Math.round(r.ice.t.STOP||0);
+        const NB=360,bins=Array.from({length:NB},()=>({}));
+        for(const x of seg){if(!x.phase)continue;const b=Math.min(NB-1,Math.floor((x.t-t0)/span*NB));bins[b][x.phase]=(bins[b][x.phase]||0)+1}
+        const timeline=[];let last=null;
+        bins.forEach((b,i)=>{let best=null,bv=0;for(const p in b)if(b[p]>bv){bv=b[p];best=p}if(!best){last=null;return}if(last&&last.p===best){last.n++}else{last={p:best,i,n:1};timeline.push(last)}});
+        const PI=Object.fromEntries(TAT.PHASES.map((p,i)=>[p,i]));
+        var tl=timeline.map(s=>({x:(s.i/NB*100).toFixed(3),w:(s.n/NB*100+0.05).toFixed(3),bg:'var(--p'+PI[s.p]+')',tip:TAT.PHASE_LABEL[s.p]+' · '+clkU(t0+s.i/NB*span)+'–'+clkU(t0+(s.i+s.n)/NB*span)}));
+        const pts=[];for(let i=0;i<seg.length;i+=step){const x=seg[i];if(Number.isFinite(x.v))pts.push({f:(x.t-t0)/span,t:x.t,v:Math.max(0,x.v),p:x.phase})}
+        c=this._ec={r,pts,vmax,path,stops,yTicks,xTicks,groups,span,t0,t1,timeline:tl,stopNote:stops.length?stops.length+' stop'+(stops.length>1?'s':'')+' totalling '+fmt(stopMin)+' on the diesel trip (shaded).':'No stops longer than 3 minutes on this trip.'};
+      }
+      const d=r.ev.tat-r.ice.tat,faster=d<0;
+      const evSave=r.eIce.perKm?Math.round((1-r.eEv.perKm/r.eIce.perKm)*100):0;
+      const chg=r.ev.t.CHARGING||0;
+      const nd=(r.ev.tatBeforeCharging??(r.ev.tat-chg))-r.ice.tat,nf=nd<0;
+      const P=TAT.PHASES,PL=TAT.PHASE_LABEL,ED=TAT.ENERGY_DEFAULTS||{};
+      const etab='en';
+      const ET=[['ph','Phases'],['en','Energy']];
+      const sgm=(n,i)=>({cols:'repeat('+n+',minmax(0,1fr))',f:(i/n).toFixed(4),w:(1/n).toFixed(4)});
+      const phMode=this.state.ephMode==='dist'?'dist':'time';
+      const pcol=i=>'var(--p'+i+')';
+      const km=r.ice.dist||0;
+      const iTot=P.reduce((s,p)=>s+(r.ice.t[p]||0),0)||1,eTot=P.reduce((s,p)=>s+(r.ev.t[p]||0),0)||1,dTot=P.reduce((s,p)=>s+(r.ice.d[p]||0),0)||1,eDTot=P.reduce((s,p)=>s+((r.ev.d||r.ice.d)[p]||0),0)||1;
+      const spd=(t,d)=>t>0.5&&d>0?(d/(t/60)).toFixed(1)+' km/h':'—';
+      const mins=m=>m>=59.5?fmt(m):Math.round(m)+' min';
+      const stack=(label,fg,tt,dd,ttot,dtot)=>({label,fg,sub:phMode==='time'?fmt(ttot):Math.round(dtot)+' km',total:phMode==='time'?fmt(ttot):Math.round(dtot)+' km',segs:P.map((p,i)=>{const v=phMode==='time'?(tt[p]||0)/ttot:(dd[p]||0)/dtot;return{w:(v*100).toFixed(2),bg:pcol(i),tip:PL[p]+' · '+Math.round(v*100)+'% · '+(phMode==='time'?mins(tt[p]||0):(dd[p]||0).toFixed(1)+' km')}})});
+      const phStack=[stack('Diesel · measured','var(--ink)',r.ice.t,r.ice.d,iTot,dTot),stack('Electric · predicted','var(--ev-ink)',r.ev.t,r.ev.d||r.ice.d,eTot,eDTot)];
+      phStack.forEach(s=>s.sub=s.label.includes('Diesel')?'from GPS':'from model');
+      const phRows=P.map((p,i)=>{const it_=r.ice.t[p]||0,et=r.ev.t[p]||0,d=r.ice.d[p]||0,ed=(r.ev.d||r.ice.d)[p]||0,ch=et-it_;return{name:PL[p],bg:pcol(i),it:mins(it_),is:Math.round(it_/iTot*100)+'%',d:d.toFixed(1)+' km',iv:spd(it_,d),et:mins(et),es:Math.round(et/eTot*100)+'%',ev:spd(et,ed),ch:Math.abs(ch)<0.5?'—':(ch>0?'+':'−')+mins(Math.abs(ch)),cc:ch<-0.5?'var(--ev-ink)':'var(--ink)'}});
+      const tch=r.ev.tat-r.ice.tat;
+      const phTot={it:fmt(r.ice.tat),d:km.toFixed(1)+' km',iv:(r.ice.movingSpeed||0).toFixed(1)+' km/h moving',et:fmt(r.ev.tat),ev:(r.ev.movingSpeed||0).toFixed(1)+' km/h moving',ch:(tch>0?'+':'−')+fmt(Math.abs(tch)),cc:tch<0?'var(--ev-ink)':'var(--ink)'};
+      const bigCh=P.map(p=>({p,c:(r.ev.t[p]||0)-(r.ice.t[p]||0)})).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c))[0];
+      const cr=Math.round((r.ice.t.CRUISE||0)/iTot*100),stp=Math.round(((r.ice.t.STOP||0)+(r.ice.t.IDLE||0)+(r.ice.t.INCH||0))/iTot*100);
+      const phHint='The diesel bus spent '+cr+'% of its time cruising and '+stp+'% stopped, idling or creeping.'+(bigCh&&Math.abs(bigCh.c)>=1?' Biggest change for electric: '+PL[bigCh.p].toLowerCase()+' '+(bigCh.c>0?'+':'−')+mins(Math.abs(bigCh.c))+'.':'');
+      const E=r.eEv,D=r.eIce,etaE=(ED.EV&&ED.EV.etaPT)||1,etaD=(ED.Diesel&&ED.Diesel.etaPT)||1;
+      const pE=(E.wheel||0)/etaE,pD=(D.wheel||0)/etaD;
+      const kmE=E.perKm>0?E.kWh/E.perKm:km;
+      const f2=v=>(v<0?'−':'')+Math.abs(v).toFixed(1),pk=v=>km>0?(v<0?'−':'')+Math.abs(v/km).toFixed(3):'—',pkE=v=>kmE>0?(v<0?'−':'')+Math.abs(v/kmE).toFixed(3):'—';
+      const row=(label,note,e,d,kind)=>({label,note,e:e==null?'—':f2(e),ek:e==null?'—':pkE(e),d:d==null?'—':f2(d),dk:d==null?'—':pk(d),fw:kind?700:500,bg:kind==='t'?'var(--ev-soft)':kind==='s'?'var(--card2)':'transparent'});
+      const calc=[
+        row('Energy at the wheels','Rolling resistance, air drag, speeding up and climbing — same road for both',E.wheel,D.wheel),
+        row('+ Drivetrain losses','Wheel energy ÷ powertrain efficiency ('+Math.round(etaE*100)+'% electric, '+Math.round(etaD*100)+'% diesel)',pE-(E.wheel||0),pD-(D.wheel||0)),
+        row('= Driving energy','',pE,pD,'s'),
+        row('+ AC & accessories','Base load plus air conditioning for the ambient temperature',E.aux,D.aux),
+        row('+ Burned while idling','Engine running while stopped · diesel only',E.idle||0,D.idle||0),
+        row('− Recovered by braking','Regenerative braking back into the battery · electric only',-(E.regen||0),-(D.regen||0)),
+        row('= Energy used','Battery energy (electric) · fuel energy (diesel)',E.kWh,D.kWh,'t'),
+        row('Energy drawn from the grid','Battery energy ÷ charger efficiency ('+Math.round((ED.etaCharger||1)*100)+'%) · electric only',E.gridKWh,null)
+      ];
+      const sv=D.perKm?Math.round((1-E.perKm/D.perKm)*100):0;
+      const enCards=[
+        {label:'Electric energy used',value:Math.round(E.kWh)+' kWh',sub:(E.perKm||0).toFixed(2)+' kWh/km · grid '+Math.round(E.gridKWh||0)+' kWh',bg:'var(--card)',fg:'var(--ink)',tip:''},
+        {label:'Diesel energy used',value:Math.round(D.kWh)+' kWh',sub:(D.perKm||0).toFixed(2)+' kWh/km · '+(D.litres||0).toFixed(1)+' L',bg:'var(--card)',fg:'var(--ink)',tip:''},
+        {label:sv>=0?'Electric uses less energy per km':'Electric uses more energy per km',value:Math.abs(sv)+'%',sub:'CO₂ '+Math.round(E.co2||0)+' kg electric vs '+Math.round(D.co2||0)+' kg diesel',bg:sv>0?'var(--ev)':'var(--card)',fg:sv>0?'var(--on-ev)':'var(--ink)',tip:''},
+        {label:'Energy cost',value:'₹'+Math.round(E.cost||0).toLocaleString('en-IN'),sub:'vs ₹'+Math.round(D.cost||0).toLocaleString('en-IN')+' diesel · '+(E.perKm>0?(1/E.perKm).toFixed(2):'–')+' km/kWh vs '+(D.litres?(km/D.litres).toFixed(2):'–')+' km/L',bg:'var(--card)',fg:'var(--ink)',tip:'Electricity ₹'+(ED.tariff||'')+'/kWh · diesel ₹'+(ED.dieselPrice||'')+'/L'}
+      ];
+      const mxk=Math.max((pE+(E.aux||0)+(E.idle||0))/(kmE||1),(pD+(D.aux||0)+(D.idle||0))/(km||1),0.01);
+      const bar=(name,fg,x,p,b)=>{const kk=b==='ev'?kmE:km,pkv=v=>kk?v/kk:0;const parts=[['Wheels',x.wheel||0,'var(--'+b+')'],['Drivetrain losses',p-(x.wheel||0),'var(--'+b+'-2)'],['AC & accessories',x.aux||0,'var(--'+b+'-3)'],['Idling',x.idle||0,'var(--n2)']].filter(q=>q[1]>0.05);return{name,fg,total:pkv(x.kWh).toFixed(2),regen:pkv(x.regen||0).toFixed(2),rw:(pkv(x.regen||0)/mxk*100).toFixed(2),segs:parts.map(([n,v,bg])=>({name:n,v:pkv(v).toFixed(2),w:(pkv(v)/mxk*100).toFixed(2),bg,tip:n+' · '+pkv(v).toFixed(2)+' kWh/km'}))}};
+      const enBars=[bar('Electric bus','var(--ev-ink)',E,pE,'ev'),bar('Diesel bus','var(--ink)',D,pD,'di')];
+      const mass=v=>v&&ED.pax!=null?Math.round((v.kerb+ED.pax*ED.paxMass)/100)/10+' t':'—';
+      const auxKW=(ED.EV?ED.EV.auxBase:0)+(ED.hvacK||0)*Math.max(0,(ED.temp||0)-(ED.hvacSet||0));
+      const assume=[
+        {label:'Electric bus mass',value:mass(ED.EV),tip:'Kerb + passengers'},{label:'Diesel bus mass',value:mass(ED.Diesel),tip:'Kerb + passengers'},
+        {label:'Passengers',value:String(ED.pax??'—'),tip:(ED.paxMass||'')+' kg each'},{label:'Rolling resistance',value:String(ED.EV?ED.EV.crr:'—'),tip:'Crr'},
+        {label:'AC & accessories',value:auxKW.toFixed(1)+' kW',tip:'At '+(ED.temp||'')+' °C ambient, set to '+(ED.hvacSet||'')+' °C'},{label:'Braking recovered',value:Math.round(((ED.EV&&ED.EV.regen)||0)*100)+'%',tip:'Regen share'},
+        {label:'Electricity tariff',value:'₹'+(ED.tariff??'—')+'/kWh',tip:''},{label:'Diesel price',value:'₹'+(ED.dieselPrice??'—')+'/L',tip:''},
+        {label:'Energy in a litre',value:(ED.lhvKWhL||0).toFixed(1)+' kWh',tip:'Diesel lower heating value'},{label:'Diesel idle burn',value:(ED.idleFuel??'—')+' L/h',tip:''}
+      ];
+      const enHint=D.kWh?'Drivetrain losses make the difference: diesel loses '+f2(pD-(D.wheel||0))+' kWh as heat on this trip, electric just '+f2(pE-(E.wheel||0))+'.'+(E.regen?' Braking puts '+f2(E.regen)+' kWh back into the battery.':''):'';
+      es={
+        tabs:ET.map(([id,label])=>({label,pick:()=>this.setState({etab:id}),fg:id===etab?'var(--ink)':'var(--ink2)'})),tabSeg:sgm(2,ET.findIndex(x=>x[0]===etab)),
+        tTat:etab==='tat',tPh:etab==='ph',tEn:etab==='en',
+        phModes:[['time','Time'],['dist','Distance']].map(([id,label])=>({label,pick:()=>this.setState({ephMode:id}),fg:id===phMode?'var(--ink)':'var(--ink2)'})),phSeg:sgm(2,phMode==='time'?0:1),phWord:phMode==='time'?'time':'distance',
+        phStack,phRows,phTot,phHint,phLegend:P.map((p,i)=>({name:PL[p],bg:pcol(i)})),timeline:c.timeline,
+        wf:(()=>{const v=this.state.wfV==='d'?'d':'e',X=v==='e'?E:D,p=v==='e'?pE:pD,kk=v==='e'?kmE:km,eta=v==='e'?etaE:etaD;
+          const W=X.wheel||0,L=p-W,A=X.aux||0,I=X.idle||0,G=X.regen||0,U=X.kWh||0,grid=v==='e'?(X.gridKWh||0):null;
+          const S=[['Energy at the wheels','Rolling resistance, air drag, speeding up and climbing — the road asks the same of both buses.',W,'+'],
+            ['Drivetrain losses','Lost as heat between the '+(v==='e'?'battery and wheels':'fuel tank and wheels')+' — powertrain efficiency '+Math.round(eta*100)+'%.',L,'+'],
+            ['Driving energy','Wheels plus drivetrain losses — what it takes just to move the bus.',p,'='],
+            ['AC & accessories','Air conditioning for the ambient temperature plus base electrical load.',A,'+'],
+            ['Idling',v==='e'?'An electric motor doesn’t idle — nothing burned while standing.':'Engine running while stationary burns fuel without moving.',I,'+'],
+            ['Recovered by braking',v==='e'?'Regenerative braking puts energy back into the battery.':'Diesel buses can’t recover braking energy — it’s lost as heat.',G,'−'],
+            ['Energy used',v==='e'?'Energy taken from the battery for the whole trip.':'Fuel energy burned for the whole trip ('+(X.litres||0).toFixed(1)+' L).',U,'=']];
+          if(v==='e')S.push(['Drawn from the grid','Battery energy ÷ charger efficiency — what you pay for at the plug.',grid,'=']);
+          let run=0;const mx=Math.max(p+A+I,U,grid||0,0.01);
+          const def=v==='e'?1:1;const sel=Number.isInteger(this.state.wfSel)&&this.state.wfSel<S.length?this.state.wfSel:def;
+          const steps=S.map(([label,note,val,sym],i)=>{let x0,x1;if(sym==='='){x0=0;x1=val;run=val}else if(sym==='+'){x0=run;x1=run+val;run=x1}else{x1=run;x0=run-val;run=x0}
+            const tot=sym==='=',on=i===sel,neg=sym==='−';
+            const bg=tot?(v==='e'?'var(--ev)':'var(--di)'):neg?'repeating-linear-gradient(45deg,var(--ev-2) 0 5px,var(--ev-3) 5px 10px)':(v==='e'?'var(--ev-2)':'color-mix(in oklab,var(--di) 58%,transparent)');
+            const zero=Math.abs(val)<0.05;
+            return{label,sym,v:zero?'0 kWh':(neg?'−':sym==='+'?'+':'')+Math.abs(val).toFixed(1)+' kWh',pk:zero?'':kk>0?(neg?'−':'')+(Math.abs(val)/kk).toFixed(3)+' /km':'',x:(x0/mx*100).toFixed(2),w:(Math.max(0,x1-x0)/mx*100).toFixed(2),cx:(run/mx*100).toFixed(2),conn:tot?0:.5,hh:tot?22:16,bg,glow:on?'0 6px 16px -6px '+(v==='e'?'var(--ev)':'var(--di)'):'none',
+              rowBg:on?'var(--card2)':'transparent',op:on||sel==null?1:.78,fw:tot?800:600,vfg:zero?'var(--ink2)':tot?(v==='e'?'var(--ev-ink)':'var(--ink)'):neg?'var(--ev-ink)':'var(--ink)',
+              icBg:tot?(v==='e'?'var(--ev)':'var(--di)'):'var(--seg)',icFg:tot?(v==='e'?'var(--on-ev)':'var(--card)'):'var(--ink)',enter:()=>{if(this.state.wfSel!==i)this.setState({wfSel:i})},note,val}});
+          const cs=steps[sel];
+          const sv=D.perKm?Math.round((1-E.perKm/D.perKm)*100):0;
+          return{head:v==='e'?(E.perKm||0).toFixed(2)+' kWh/km electric — '+(sv>=0?sv+'% less than diesel':Math.abs(sv)+'% more than diesel'):(D.perKm||0).toFixed(2)+' kWh/km diesel — '+(D.litres||0).toFixed(1)+' L of fuel',
+            src:v==='e'?'battery':'fuel tank',n:S.length,f:v==='e'?0:.5,pill:v==='e'?'var(--ev)':'var(--di)',
+            tabs:[['e','Electric'],['d','Diesel']].map(([id,label])=>({label,fg:id===v?(id==='e'?'var(--on-ev)':'var(--card)'):'var(--ink2)',pick:()=>this.setState({wfV:id})})),
+            steps,sel:{n:sel+1,label:cs.label,v:cs.v,pk:cs.pk,note:cs.note,share:U?Math.round(Math.abs(cs.val)/U*100)+'%':'—',shareW:U?Math.min(100,Math.abs(cs.val)/U*100).toFixed(1):'0',bg:v==='e'?'var(--ev)':'var(--di)',fg:v==='e'?'var(--on-ev)':'var(--card)'}}})(),
+        calc,enCards,enBars,assume,enHint,km:'electric '+kmE.toFixed(1)+' km (predicted) · diesel '+km.toFixed(1),
+        name:tripTitle(r),
+        scopeOpts:['COMBINED','NONSTRICT','STRICT'].map(v=>{const n=TAT.MODEL_INFO&&TAT.MODEL_INFO.scopes?TAT.MODEL_INFO.scopes[v]:'';return{v,label:(v==='COMBINED'?'Combined (default)':v==='STRICT'?'Strict · same-day':'Non-strict')+' · '+n+' pairs'}}),
+        on:Object.fromEntries(['scope','bat','kpk','eff','kw','dep','arr'].map(k=>[k,e=>this.setOpt(it.id,k,e.target.value)])),
+        rerunTxt:it.busy?' · updating…':'',
+        specsSource:String(r.specsSource||'').replace(/\(Hameeda's test file\)/i,'(reference test bus)'),
+        hasChg:!!(r.charging&&r.charging.minutes>0),
+        chgTxt:r.charging&&r.charging.minutes>0?'incl. '+fmt(r.charging.minutes)+' charging ('+r.charging.stops+' stop'+(r.charging.stops===1?'':'s')+')':'',
+        dLine:faster?'rgba(255,255,255,.3)':'var(--line)',
+        wcVal:(faster?'−':'+')+fmt(Math.abs(d)),
+        woVal:(nf?'−':'+')+fmt(Math.abs(nd)),woTxt:nf?'electric faster on the road':'electric slower on the road',
+        nBg2:nf?'var(--ev)':'var(--di)',nFg2:nf?'var(--on-ev)':'var(--card)',nGlow:nf?'0 8px 20px -8px var(--ev)':'none',
+        nShortTxt:'w/o charging: '+(nf?'−':'+')+fmt(Math.abs(nd)),
+        nTxt:'Without charging: '+(nf?'electric faster by ':'electric longer by ')+fmt(Math.abs(nd)),
+        eSave:evSave>0?evSave+'% less energy':Math.abs(evSave)+'% more energy',
+        ...(()=>{const ORD=['STOP','IDLE','INCH','ACC','DEC','CRUISE','CHARGING'],mm=v=>v>=59.5?fmt(v):(v>0&&v<0.5?'<1':Math.round(v))+' min',sh=v=>v>=59.5?(v/60).toFixed(1)+'h':(v>0&&v<0.5?'<1':String(Math.round(v)));
+          const mx=Math.max(1,...ORD.map(p=>Math.max(r.ice.t[p]||0,r.ev.t[p]||0)));
+          const st=[5,10,15,20,30,60,90,120,180,240].find(x=>mx/x<=5)||Math.ceil(mx/5/60)*60,top=Math.ceil(mx/st)*st;
+          const wAxis=[];for(let v=top;v>=0;v-=st)wAxis.push({v:v>=60&&v%60===0?(v/60)+'h':String(v),y:((1-v/top)*100).toFixed(2),ls:v===0?'solid':'dashed'});
+          const iT=ORD.reduce((s,p)=>s+(r.ice.t[p]||0),0)||1,eT=ORD.reduce((s,p)=>s+(r.ev.t[p]||0),0)||1;
+          const def=ORD.slice().sort((x,y)=>Math.abs((r.ev.t[y]||0)-(r.ice.t[y]||0))-Math.abs((r.ev.t[x]||0)-(r.ice.t[x]||0)))[0];
+          const hp=ORD.includes(this.state.wHov)?this.state.wHov:def;
+          const wt=ORD.map(p=>{const a=r.ice.t[p]||0,b=r.ev.t[p]||0,df=b-a,on=p===hp;return{p,label:TAT.PHASE_LABEL[p],bg:'var(--p'+TAT.PHASES.indexOf(p)+')',ivS:sh(a),evS:sh(b),ih:(a/top*92).toFixed(2),eh:(b/top*92).toFixed(2),sc:on?1.03:1,glow:on?'0 8px 18px -6px var(--ev)':'none',colBg:on?'var(--card2)':'transparent',colOp:on?1:.72,fw:on?800:600,
+            d:Math.abs(df)<0.5?'same':(df>0?'+':'−')+mm(Math.abs(df)),dBg:df<-0.5?'var(--ev-soft)':Math.abs(df)<0.5?'var(--seg)':'var(--di-soft)',dFg:df<-0.5?'var(--ev-ink)':'var(--ink)',enter:()=>{if(this.state.wHov!==p)this.setState({wHov:p})}}});
+          const a=r.ice.t[hp]||0,b=r.ev.t[hp]||0,df=b-a,f=df<-0.5;
+          const dD=(r.ice.d&&r.ice.d[hp])||0,dE=((r.ev.d||r.ice.d||{})[hp])||0,sp=(t,d)=>t>0.5&&d>0.05?Math.round(d/(t/60)):null;
+          const sD=sp(a,dD),sE=sp(b,dE);
+          const NOTES={STOP:'Bus standing still with the engine off or at a halt — passenger stops, traffic signals and breaks. Carried over from the diesel trip, adjusted by the model for this route.',
+            IDLE:'Stationary with the engine running — queues, waiting with the AC on. Diesel burns fuel here; an electric bus only draws its small auxiliary load.',
+            INCH:'Creeping forward below walking pace — congestion, toll plazas and depot manoeuvres. Electric motors handle stop-and-go smoothly, so this often shortens.',
+            ACC:'Speeding up from low to cruising speed. Electric buses have full torque from standstill, so they usually get up to speed faster.',
+            DEC:'Slowing down and braking. On an electric bus part of this energy goes back into the battery through regenerative braking.',
+            CRUISE:'Steady driving at highway speed — most of the distance. A small difference in cruising speed here drives most of the total time gap.',
+            CHARGING:'Electric bus only — time spent recharging on route, worked out from the trip energy, battery size and charger power.'};
+          const wSel={name:TAT.PHASE_LABEL[hp],dist:dD>0.05||dE>0.05?dD.toFixed(1)+' → '+dE.toFixed(1)+' km':'—',spd:sD||sE?(sD??'—')+' → '+(sE??'—')+' km/h':'—',note:NOTES[hp]||'',dot:'var(--p'+TAT.PHASES.indexOf(hp)+')',iv:mm(a),ev:mm(b),d:Math.abs(df)<0.5?'±0':(df>0?'+':'−')+mm(Math.abs(df)),dTxt:Math.abs(df)<0.5?'no change for electric':f?'quicker for electric':'longer for electric',
+            si:Math.round(a/iT*100)+'%',se:Math.round(b/eT*100)+'%',siW:(a/iT*100).toFixed(1),seW:(b/eT*100).toFixed(1),
+            bg:f?'var(--ev)':'var(--di)',fg:f?'var(--on-ev)':'var(--card)',tile:f?'rgba(255,255,255,.18)':'rgba(255,255,255,.1)',ring:'rgba(255,255,255,.5)',barD:f?'var(--on-ev)':'var(--card)',barE:f?'var(--on-ev)':'var(--ev)'};
+          return{wAxis,wt,wSel}})(),
+        wHead:(()=>{const ORD=['STOP','IDLE','INCH','ACC','DEC','CRUISE','CHARGING'];const big=ORD.map(p=>({p,c:(r.ev.t[p]||0)-(r.ice.t[p]||0)})).sort((x,y)=>Math.abs(y.c)-Math.abs(x.c))[0];return(faster?'Electric saves ':'Electric needs ')+fmt(Math.abs(d))+(faster?'':' more')+(big&&Math.abs(big.c)>=1?' — mostly in '+TAT.PHASE_LABEL[big.p].toLowerCase():'')})(),
+        wSub:'Total time on route, then minutes per phase side by side',
+        wTot:(()=>{const mx=Math.max(r.ice.tat,r.ev.tat,1);return[{label:'Diesel',v:fmt(r.ice.tat),w:(r.ice.tat/mx*100).toFixed(2),bg:'var(--di)',fg:'var(--ink)'},{label:'Electric',v:fmt(r.ev.tat),w:(r.ev.tat/mx*100).toFixed(2),bg:'var(--ev)',fg:'var(--ev-ink)'}]})(),
+        kc:(()=>{const mv=r.ice.movingMin||0,st=r.ice.stationaryMin||0,tt=mv+st||1,ch=(r.charging&&r.charging.minutes)||0,dr=Math.max(0,r.ev.tat-ch),mx=Math.max(r.eEv.perKm||0,r.eIce.perKm||0,0.01);
+          return{mv:(mv/tt*100).toFixed(1),mvT:fmt(mv),stT:fmt(st),km:r.ice.dist.toFixed(1),dr:(r.ev.tat?dr/r.ev.tat*100:100).toFixed(1),drT:fmt(dr),chT:ch>0?fmt(ch):'none',
+            ew:((r.eEv.perKm||0)/mx*100).toFixed(1),dw:((r.eIce.perKm||0)/mx*100).toFixed(1),
+            arrow:faster?'↓':'↑',icBg:faster?'var(--on-ev)':'var(--ink)',icFg:faster?'var(--ev)':'var(--card)',
+            orb:faster?'rgba(255,255,255,.14)':'var(--line)',pillBg:faster?'rgba(255,255,255,.2)':'var(--card)',
+            dGlow:faster?'0 18px 40px -18px var(--ev)':'inset 0 0 0 1px var(--line)'}})(),
+        specsLine:r.specs.batteryKWh+' kWh battery · '+r.specs.kWhPerKm+' kWh/km · charging efficiency '+r.specs.chargingEff+' · '+r.specs.chargerKW+' kW charger'+(r.charging?' · '+(r.charging.minutes>0?r.charging.stops+' charging stop'+(r.charging.stops===1?'':'s'):'no charging needed'):''),
+        modelLine:'Route: '+(r.route?r.route.direction:'not recognised')+' · Model: '+String(r.model||'').replace(/Hameeda\s*/i,'')+' · typical error ±'+Math.round(r.ev.accuracy.medAE)+' min'+(r.warning?' · ⚠ '+r.warning:'')+(r.comparison?' · '+(r.comparison.method==='FULL_DL'?'comparison, deep-learning model':'benchmark, ratio method')+': '+fmt(r.comparison.tat)+(r.comparison.outOfRange?' (outside the physical range — ignore)':r.comparison.status==='STALE'?' (trained on older data)':''):''),
+        scopes:['COMBINED','NONSTRICT','STRICT'].map(sc=>{const a=r.all[sc],cur=sc===r.scope;return{name:sc==='COMBINED'?'Combined':sc==='STRICT'?'Strict':'Non-strict',desc:sc==='COMBINED'?'all pairs':sc==='STRICT'?'same-day pairs':'different-day pairs',tat:fmt(a.tat),rows:a.trainingRows+' pairs',err:'±'+Math.round(a.accuracy.medAE)+' min',bg:cur?'var(--ev-soft)':'transparent',dot:cur?'var(--ev)':'var(--n2)',pick:()=>this.setOpt(it.id,'scope',sc)}}),
+        specs:[{label:'Battery',value:r.specs.batteryKWh+' kWh'},{label:'Energy use',value:r.specs.kWhPerKm+' kWh/km'},{label:'Charging efficiency',value:String(r.specs.chargingEff)},{label:'Charger power',value:r.specs.chargerKW+' kW'}],
+        chgRule:'Charging rule (charging_time.py): depart at 90% charge, recharge on route below 20% up to 80%. This trip needs '+Math.round(r.charging.tripEnergyKWh)+' kWh; range on departure ≈ '+Math.round(r.charging.initialRangeKm)+' km'+(r.charging.minutes>0?' → '+r.charging.stops+' stop'+(r.charging.stops===1?'':'s')+', '+fmt(r.charging.minutes)+'.':' → no charging needed.'),
+        spRef:this.spRef,
+        spMove:e=>{const el=this.spRef.current;if(!el||!c.pts.length)return;const rc=el.getBoundingClientRect(),f=Math.max(0,Math.min(1,(e.clientX-rc.left)/rc.width));let lo=0,hi=c.pts.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(c.pts[m].f<f)lo=m;else hi=m}const i=Math.abs(c.pts[lo].f-f)<Math.abs(c.pts[hi].f-f)?lo:hi;if(i!==this.state.hovI)this.setState({hovI:i})},
+        spLeave:()=>this.setState({hovI:null}),
+        hov:(()=>{const i=this.state.hovI,q=i!=null&&c.pts?c.pts[i]:null;if(!q)return{on:false};return{on:true,x:(q.f*100).toFixed(2),y:(100-q.v/c.vmax*100).toFixed(2),tx:q.f>.8?'calc(-100% - 8px)':'8px',t:dt(q.t),v:q.v.toFixed(0)+' km/h',p:q.p?TAT.PHASE_LABEL[q.p]:'—'}})(),
+        sub:[tripSub(r),dt(r.ice.start),Math.round(r.ice.dist)+' km',(r.window&&r.window.rows?r.window.rows.length.toLocaleString('en-IN'):'?')+' GPS points'].join(' · '),
+        o,rerun:!!it.busy,
+        onDep:e=>this.setOpt(it.id,'dep',e.target.value),onArr:e=>this.setOpt(it.id,'arr',e.target.value),
+        onRoute:e=>this.setOpt(it.id,'route',e.target.value),onChg:e=>this.setOpt(it.id,'chg',e.target.value),
+        resetOpts:()=>{it.opts={scope:'COMBINED',bat:'',kpk:'',eff:'',kw:'',dep:'',arr:''};it.touched=false;this.runEst(it)},
+        dShort:faster?'electric faster':Math.round(d)===0?'about the same':'electric slower',nShort:nf?'electric faster':Math.round(nd)===0?'about the same':'electric slower',
+        chgPh:'30',
+        chgVal:Math.round(chg),dTx:faster?'var(--ev-ink)':'var(--ink)',chgShare:(r.ev.tat?Math.round(chg/r.ev.tat*100):0)+'%',
+        windowText:String((r.window&&r.window.method)||'').replace(/,?\s*as in Hameeda's ice_processing\.py/i,''),
+        ice:fmt(r.ice.tat),iceSub:r.ice.dist.toFixed(1)+' km · moving '+fmt(r.ice.movingMin)+' · stopped '+fmt(r.ice.stationaryMin),
+        ev:fmt(r.ev.tat),band:r.band?'likely '+fmt(r.band.lo)+' – '+fmt(r.band.hi):'',
+        diff:(faster?'−':'+')+fmt(Math.abs(d)),dLabel:faster?'Electric is faster by':'Electric takes longer by',
+        dBg:faster?'var(--ev)':'var(--card2)',dFg:faster?'var(--on-ev)':'var(--ink)',dSub:'with charging · '+fmt(r.ev.tat)+' vs '+fmt(r.ice.tat),
+        ndiff:(nf?'−':'+')+fmt(Math.abs(nd)),nLabel:nf?'Electric is faster by':Math.round(nd)===0?'About the same time':'Electric takes longer by',
+        nBg:nf?'var(--ev)':'var(--di)',nFg:nf?'var(--on-ev)':'var(--card)',nSub:fmt(r.ev.tat-chg)+' electric driving vs '+fmt(r.ice.tat)+' diesel',
+        eEv:Number.isFinite(r.eEv.perKm)?r.eEv.perKm.toFixed(2):'–',eIce:Number.isFinite(r.eIce.perKm)?r.eIce.perKm.toFixed(2):'–',
+        eSub:'electric vs diesel · '+evSave+'% less energy · ₹'+Math.round(r.eEv.cost).toLocaleString('en-IN')+' vs ₹'+Math.round(r.eIce.cost).toLocaleString('en-IN'),
+        route:r.route?r.route.direction:'Route not recognised',rFg:r.route?'var(--ink)':'var(--warn-ink)',
+
+        groups:c.groups,
+        hgroups:(()=>{const P2=TAT.PHASES,mx=Math.max(1,...P2.map(p=>Math.max(r.ice.t[p]||0,r.ev.t[p]||0)));return P2.filter(p=>Math.round(r.ice.t[p]||0)>0||Math.round(r.ev.t[p]||0)>0).map(p=>{const a=r.ice.t[p]||0,b=r.ev.t[p]||0,df=b-a;const mm=v=>v>=59.5?fmt(v):Math.round(v)+' min';return{label:TAT.PHASE_LABEL[p],iv:mm(a),ev:mm(b),iw:(a/mx*84).toFixed(2),ew:(b/mx*84).toFixed(2),d:Math.abs(df)<0.5?'':(df>0?'+':'−')+mm(Math.abs(df)),dc:df<0?'var(--ev-ink)':'var(--ink2)'}})})(),
+        totStack:(()=>{const P2=TAT.PHASES,mx=Math.max(r.ice.tat,r.ev.tat,1);const mk=(label,fg,o)=>{const tt=P2.reduce((s,p)=>s+(o.t[p]||0),0)||1;return{label,fg,total:fmt(o.tat),w:(o.tat/mx*100).toFixed(2),segs:P2.map((p,i)=>({w:((o.t[p]||0)/tt*100).toFixed(2),bg:'var(--p'+i+')',tip:TAT.PHASE_LABEL[p]+' · '+Math.round(o.t[p]||0)+' min'}))}};return[mk('Diesel','var(--ink)',r.ice),mk('Electric','var(--ev-ink)',r.ev)]})(),
+        totLegend:TAT.PHASES.map((p,i)=>({p,i})).filter(x=>Math.round(r.ice.t[x.p]||0)>0||Math.round(r.ev.t[x.p]||0)>0).map(x=>({name:TAT.PHASE_LABEL[x.p],bg:'var(--p'+x.i+')'})),
+        ...(()=>{
+          const P2=TAT.PHASES,act=P2.map((p,i)=>({p,i})).filter(x=>Math.round(r.ice.t[x.p]||0)>0||Math.round(r.ev.t[x.p]||0)>0);
+          const sel=act.some(x=>x.p===this.state.selPh)?this.state.selPh:null;
+          const pickPh=p=>()=>this.setState({selPh:this.state.selPh===p?null:p});
+          const mx=Math.max(r.ice.tat,r.ev.tat,1),mm=v=>v>=59.5?fmt(v):Math.round(v)+' min',dark=i=>i===6||i===0;
+          const race=[['Diesel','var(--ink)','var(--di)',r.ice],['Electric','var(--ev-ink)','var(--ev)',r.ev]].map(([label,fg,dot,o])=>{const tt=P2.reduce((s,p)=>s+(o.t[p]||0),0)||1;return{label,fg,dot,total:fmt(o.tat),w:(o.tat/mx*100).toFixed(2),segs:act.map(({p,i})=>{const v=o.t[p]||0,w=v/tt*100;return{w:w.toFixed(2),bg:'var(--p'+i+')',op:sel&&sel!==p?.28:1,lbl:w*(o.tat/mx)>7?mm(v):'',fg:dark(i)?'#fff':'#1d1f1e',tip:TAT.PHASE_LABEL[p]+' · '+mm(v)+' ('+Math.round(w)+'%)',pick:pickPh(p)}})}});
+          const stepH=mx>480?2:1,raceTicks=[];for(let m=0;m<=mx+1;m+=stepH*60)raceTicks.push({v:(m/60)+'h',x:(m/mx*100).toFixed(2)});
+          const pm=Math.max(1,...act.map(({p})=>Math.max(r.ice.t[p]||0,r.ev.t[p]||0)));
+          const phTiles=act.map(({p,i})=>{const a=r.ice.t[p]||0,b=r.ev.t[p]||0,df=b-a,f=df<-0.5;return{name:TAT.PHASE_LABEL[p],bg:'var(--p'+i+')',iv:mm(a),ev:mm(b),iw:(a/pm*100).toFixed(2),ew:(b/pm*100).toFixed(2),d:Math.abs(df)<0.5?'same':(df>0?'+':'−')+mm(Math.abs(df)),dBg:f?'var(--ev-soft)':Math.abs(df)<0.5?'var(--seg)':'var(--di-soft)',dFg:f?'var(--ev-ink)':'var(--ink)',ring:sel===p?'0 0 0 2px var(--p'+i+')':'0 0 0 1px var(--line)',pick:pickPh(p)}});
+          const iT=P2.reduce((s,p)=>s+(r.ice.t[p]||0),0)||1,eT=P2.reduce((s,p)=>s+(r.ev.t[p]||0),0)||1;
+          const dsel=sel||act.slice().sort((x,y)=>(r.ice.t[y.p]||0)-(r.ice.t[x.p]||0))[0]?.p||'CRUISE';
+          const di=P2.indexOf(dsel),a=r.ice.t[dsel]||0,b=r.ev.t[dsel]||0,dd=r.ice.d[dsel]||0,ed=(r.ev.d||r.ice.d)[dsel]||0,df=b-a;
+          const sp=(t,d)=>t>0.5&&d>0?(d/(t/60)).toFixed(1)+' km/h':'—';
+          const phPick=act.map(({p,i})=>({name:TAT.PHASE_LABEL[p],bg:'var(--p'+i+')',iw:((r.ice.t[p]||0)/iT*100).toFixed(1),ew:((r.ev.t[p]||0)/eT*100).toFixed(1),share:Math.round((r.ice.t[p]||0)/iT*100)+'%',bgc:p===dsel?'var(--card)':'transparent',ring:p===dsel?'0 0 0 2px var(--p'+i+')':'none',pick:()=>this.setState({selPh:p})}));
+          const phD={name:TAT.PHASE_LABEL[dsel],bg:'var(--p'+di+')',it:mm(a),et:mm(b),is:Math.round(a/iT*100)+'%',es:Math.round(b/eT*100)+'%',d:dd.toFixed(1)+' km',iv:sp(a,dd),ev:sp(b,ed),ch:Math.abs(df)<0.5?'No change':(df>0?'+':'−')+mm(Math.abs(df))+' electric',dBg:df<-0.5?'var(--ev-soft)':'var(--seg)',dFg:df<-0.5?'var(--ev-ink)':'var(--ink)',
+            note:dsel==='CHARGING'?'Charging applies to the electric bus only — worked out from the EV specs with the charging rule.':((window.TAT&&TAT.MODEL_INFO&&TAT.MODEL_INFO.primary)==='HYBRID'?'Electric time for this phase is the diesel trip’s measured phase distance at the diesel speed scaled by the EV/diesel ratio fitted on the current measured pairs.':'Electric time and distance for this phase are predicted by the FULL_DL model from the diesel trip’s measured phase parameters.')};
+          return{race,raceTicks,phTiles,phPick,phD};
+        })(),
+        hNote:'Moving '+fmt(r.ice.movingMin)+' diesel vs '+fmt(r.ev.movingMin)+' electric · stopped '+fmt(r.ice.stationaryMin)+' vs '+fmt(r.ev.stationaryMin)+(chg>0?' · plus '+Math.round(chg)+' min charging':''),
+        spdPath:c.path,stops:c.stops,yTicks:c.yTicks,xTicks:c.xTicks,stopNote:c.stopNote,
+        spanText:clkU(c.t0)+' → '+clkU(c.t1)+' · '+fmt((c.t1-c.t0)/60000)
+      };
+    }
+    const MI=(window.TAT&&TAT.MODEL_INFO)||{scopes:{},accuracy:{}};const cA=MI.accuracy.COMBINED||{};
+    return{est,es,model:{foot:'EV TAT estimator · prediction: '+(MI.methodLabel||'FULL_DL deep-learning model')+' · charging: charging_time.py rule · energy, cost and CO₂: TAT pipeline physics model'+(MI.dataVersion?' · data '+MI.dataVersion+', rebuilt '+String(MI.built||'').slice(0,10)+(MI.dlStatus==='STALE'?' · model trained on older data':''):''),chip:'Model: '+(MI.short||'FULL_DL')+' · '+(MI.scopes.COMBINED||45)+' pairs · median error '+Math.round(cA.medAE||0)+' min'+(MI.dlStatus==='STALE'?' · Retraining needed':''),tip:MI.model||'',pairs:MI.scopes.COMBINED||45},showOverlay:!!this.state.dragging&&!(this.state.dzOver&&ok.length===0)};
+  }
+  applyTheme(t){const r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t)}
+  setTheme(t){this.applyTheme(t);try{localStorage.setItem(TH_KEY,t)}catch(e){}this.setState({theme:t})}
+  async loadFile(f){
+    if(!f)return;
+    this.setState({loading:true,err:null});
+    try{
+      if(!window.TATLoadExcel)throw new Error('Excel reader not ready yet – try again in a second.');
+      const [r]=await Promise.all([window.TATLoadExcel(f),new Promise(res=>setTimeout(res,500))]);
+      const latest=r.trips.map(t=>t.date).sort().pop();
+      const meta={name:r.name,n:r.trips.length,skipped:r.skipped+r.noCalc,latest,at:new Date().toISOString()};
+      this.custom=r.trips;
+      try{localStorage.setItem(LS_KEY,JSON.stringify({meta,trips:r.trips}))}catch(e){}
+      const cors=corList(r.trips);
+      this.setState({loading:false,src:meta,cor:cors.includes(this.state.cor)?this.state.cor:'All',dir:'All',scrub:-1,sheet:null});
+    }catch(e){this.setState({loading:false,err:e.message||String(e)})}
+  }
+  select(c){if(c===this.state.cor)return;this.animate({cor:c,dir:'All',scrub:-1})}
+  animate(patch){
+    this.from=this.shown;this.t0=performance.now();cancelAnimationFrame(this.raf);
+    this.setState({...patch,p:0});
+    const step=()=>{const p=Math.min(1,(performance.now()-this.t0)/800);this.setState({p});if(p<1)this.raf=requestAnimationFrame(step)};
+    this.raf=requestAnimationFrame(step);
+  }
+  stats(T,c){const rows=T.filter(t=>t.u===1&&(c==='All'||t.cor===c));const ev=rows.filter(t=>t.type==='EV'),di=rows.filter(t=>t.type==='Diesel');return{rows,ev,di,A:agg(ev),B:agg(di)}}
+  renderVals(){
+    const T0=this.custom||window.TAT_TRIPS||[];
+    const CORS=corList(T0);
+    const strict=!!this.state.strict,hasCls=T0.some(t=>t.cls);
+    const T=strict?T0.filter(t=>t.cls==='STRICT').map(t=>({...t,u:1})):T0;
+    const cor=CORS.includes(this.state.cor)?this.state.cor:'All',M=metaOf(cor,T0);
+    const src=this.state.src,err=this.state.err,loading=!!this.state.loading;
+    const srcText=err?'⚠ '+err:loading?'Reading workbook…':src?'Updated from '+src.name+' · latest trip '+dLabel(src.latest)+(src.skipped?' · '+src.skipped+' rows skipped':''):(window.TAT_TRIPS_META?'Auto-updated from GitHub · data '+TAT_TRIPS_META.data_version+' · '+String(TAT_TRIPS_META.generated_utc||'').slice(0,10):'Built-in data')+' · drop an updated .xlsx anywhere to refresh';
+    const {rows,ev,di,A,B}=this.stats(T,cor);ev.sort(chrono);di.sort(chrono);
+    const saving=B.sec?(1-A.sec/B.sec)*100:0;
+    const target={evSec:A.sec,diSec:B.sec,saving,ratio:A.sec?B.sec/A.sec:0,evCpk:A.cpk,diCpk:B.cpk,evPt:A.pt*100,diPt:B.pt*100,saved100:(B.sec-A.sec)*100,km:sum(rows,'km'),chg:A.chg,evSpd:A.spd,diSpd:B.spd,litres:B.L,kmL:B.kmL,evTat:A.tat,diTat:B.tat,evMov:A.mov*100,diMov:B.mov*100};
+    const p=ease(this.state.p),f=this.from,S={};
+    for(const x in target)S[x]=f&&f[x]!=null&&isFinite(f[x])&&isFinite(target[x])?f[x]+(target[x]-f[x])*p:(target[x]||0);
+    this.shown=S;
+    const k={evSec:S.evSec.toFixed(2),diSec:S.diSec.toFixed(2),saving:Math.round(S.saving),ratio:S.ratio.toFixed(1),evCpk:S.evCpk.toFixed(2),diCpk:S.diCpk.toFixed(2),evPt:Math.round(S.evPt),diPt:Math.round(S.diPt),saved100:Math.round(S.saved100),kmK:(S.km/1000).toFixed(1),chg:Math.round(S.chg),evSpd:S.evSpd.toFixed(1),diSpd:S.diSpd.toFixed(1),litres:inr(S.litres),kmL:S.kmL.toFixed(2),evTat:hm(S.evTat),diTat:hm(S.diTat),evMov:Math.round(S.evMov),diMov:Math.round(S.diMov)};
+
+    const corSeg=seg(CORS.length,CORS.indexOf(cor));
+    const corridors=CORS.map(c=>{const m=metaOf(c,T0);return{label:m.short,full:m.label,pick:()=>this.select(c),fg:c===cor?'var(--ink)':'var(--ink2)'}});
+    const TH=[['auto','Auto'],['light','Light'],['dark','Dark']],th=this.state.theme;
+    const thSeg=seg(3,TH.findIndex(x=>x[0]===th));
+    const themes=TH.map(([id,label])=>({label,pick:()=>this.setTheme(id),fg:id===th?'var(--ink)':'var(--ink2)'}));
+    const TABS=[['tat','Turnaround'],['phases','Phases'],['energy','Energy'],['trips','Trips']],tab=this.state.tab;
+    const tabSeg=seg(TABS.length,TABS.findIndex(x=>x[0]===tab));
+    const tabs=TABS.map(([id,label])=>({label,pick:()=>this.setState({tab:id}),fg:id===tab?'var(--ink)':'var(--ink2)'}));
+
+    const lastEv=ev.slice(-7),mxT=Math.max(...lastEv.map(t=>t.tripH),0.1);
+    const miniBars=Array.from({length:7},(_,i)=>{const t=lastEv[i];return{h:t?Math.max(10,t.tripH/mxT*100):10,bg:i%2?'var(--ev-2)':'var(--ev)'}});
+    const secSpark=sparkOf(ev.map(t=>t.sec));
+    const saveSpark=sparkOf(ev.map((t,i)=>{const d=di[Math.min(i,di.length-1)];return d?1-t.sec/d.sec:0}));
+
+    const dirNames=[...new Set(rows.map(t=>t.dir))].sort();
+    const hasDirSeg=cor!=='All'&&dirNames.length>1&&dirNames.length<=3;
+    const dirSel=hasDirSeg&&dirNames.includes(this.state.dir)?this.state.dir:'All';
+    const dirItems=['All',...dirNames];
+    const dirSeg=seg(dirItems.length,dirItems.indexOf(dirSel));
+    const dirOpts=dirItems.map(d=>({label:d==='All'?'Both directions':dirShort(d),full:d==='All'?'All directions':d,pick:()=>this.setState({dir:d,scrub:-1}),fg:d===dirSel?'var(--ink)':'var(--ink2)'}));
+    const chron=(dirSel==='All'?rows:rows.filter(t=>t.dir===dirSel)).slice().sort(chrono);
+    this.chron=chron;
+    const scope=M.label+(dirSel==='All'?'':' · '+dirShort(dirSel));
+    const openTrip=id=>this.setState({sheet:{kind:'trip',id},scrub:-1});
+
+    // main chart
+    const cm=CHM[this.state.chart]?this.state.chart:'tat',C=CHM[cm];
+    const chKeys=Object.keys(CHM),chSeg=seg(chKeys.length,chKeys.indexOf(cm));
+    const chOpts=chKeys.map(x=>({label:CHM[x].label,pick:()=>this.setState({chart:x,scrub:-1}),fg:x===cm?'var(--ink)':'var(--ink2)'}));
+    const vmax=Math.max(...chron.map(C.val),0);
+    let yMax,step,tl;
+    if(cm==='tat'){step=vmax>480?120:60;yMax=Math.max(step,Math.ceil(vmax/step)*step);tl=v=>(v/60)+'h'}
+    else if(cm==='energy'){step=1;yMax=3;tl=v=>v.toFixed(1)}
+    else{step=20;yMax=Math.max(20,Math.ceil(vmax/20)*20);tl=v=>String(v)}
+    const yTicks=[];for(let v=yMax;v>=0;v-=step)yTicks.push({v:tl(v),y:(1-v/yMax)*100});
+    const nS=chron.length||1,yOf=v=>200-Math.min(v,yMax)/yMax*200;
+    const slot=chron.map((t,i)=>({t,x:(i+0.5)/nS,v:C.val(t)}));
+    const lineOf=type=>{const ps=slot.filter(s=>s.t.type===type).map(s=>[s.x*1000,yOf(s.v)]);if(!ps.length)return'';return ps.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')};
+    const evLine=lineOf('EV'),diLine=lineOf('Diesel');
+    const evPs=slot.filter(s=>s.t.type==='EV');
+    const evArea=evPs.length>1?evLine+' L'+(evPs[evPs.length-1].x*1000).toFixed(1)+',200 L'+(evPs[0].x*1000).toFixed(1)+',200 Z':'';
+    const tripPts=[];
+    const siB=this.state.scrub;
+    const tripBars=slot.map((s,i)=>({h:(Math.min(s.v,yMax)/yMax*100).toFixed(2),bg:s.t.type==='EV'?'var(--ev)':'var(--di)',op:siB<0||siB===i?1:.3}));
+    const aE=avg(slot.filter(s=>s.t.type==='EV').map(s=>s.v)),aD=avg(slot.filter(s=>s.t.type==='Diesel').map(s=>s.v));
+    const hasE=slot.some(s=>s.t.type==='EV'),hasD=slot.some(s=>s.t.type==='Diesel');
+    const yP=v=>(1-Math.min(v,yMax)/yMax)*100;
+    const avgLines=[];
+    if(hasE)avgLines.push({v:aE,y:yP(aE),c:'var(--ev)',fg:'var(--on-ev)',label:'Electric avg '+C.fmt(aE)+(C.unit?' '+C.unit:'')});
+    if(hasD)avgLines.push({v:aD,y:yP(aD),c:'var(--di)',fg:'var(--card)',label:'Diesel avg '+C.fmt(aD)+(C.unit?' '+C.unit:'')});
+    if(avgLines.length===2){const hi=avgLines[0].v>=avgLines[1].v?0:1;avgLines[hi].tf='translateY(-115%)';avgLines[1-hi].tf='translateY(15%)'}else avgLines.forEach(a=>a.tf='translateY(-115%)');
+    let gapPill={on:false,val:'',text:'',bg:'',fg:''};
+    if(hasE&&hasD){const d=aE-aD,better=cm==='speed'?d>=0:d<=0;
+      const val=cm==='tat'?sMin(d):cm==='energy'?(d<=0?'−':'+')+Math.abs(Math.round(d/aD*100))+'%':(d>=0?'+':'−')+Math.abs(d).toFixed(1)+' km/h';
+      const text=cm==='tat'?'electric vs diesel, avg time on route':cm==='energy'?'electric vs diesel, avg energy per km':'electric vs diesel, avg moving speed';
+      gapPill={on:true,val,text,bg:better?'var(--ev-soft)':'var(--di-soft)',fg:better?'var(--ev-ink)':'var(--ink)'}}
+    const avgBand=hasE&&hasD?{top:Math.min(yP(aE),yP(aD)),h:Math.abs(yP(aE)-yP(aD))}:{top:0,h:0};
+    const tripLabels=slot.map(s=>({date:dLabel(s.t.date),time:clk(s.t.start)+'–'+clk(s.t.start+s.t.tripH),bg:s.t.type==='EV'?'var(--ev)':'var(--di)'}));
+    const si=this.state.scrub,sT=si>=0?chron[si]:null;
+    let scrub={on:false,x:0,y:0,tt:'0%',tf:'translateX(-50%)',title:'',sub:'',val:'',ring:'var(--ev)'};
+    if(sT){const x=(si+0.5)/nS*100,y=yOf(C.val(sT))/2;scrub={on:true,x,y,tt:y<45?(y+7)+'%':'0%',tf:x<14?'translateX(-10%)':x>86?'translateX(-90%)':'translateX(-50%)',title:sT.id+' · '+(sT.type==='EV'?'Electric':'Diesel')+' · '+dirShort(sT.dir),val:C.fmt(C.val(sT)),sub:dLabel(sT.date)+' · '+clk(sT.start)+'–'+clk(sT.start+sT.tripH)+' · '+sT.km.toFixed(0)+' km · tap for details',ring:sT.type==='EV'?'var(--ev)':'var(--di)'}}
+    const tripOpts=[{v:'',label:'Open a trip…'},...chron.map(t=>({v:t.id,label:t.id+' · '+(t.type==='EV'?'Electric':'Diesel')+' · '+dLabel(t.date)+' '+clk(t.start)}))];
+    const st=(label,value,badge,o)=>Object.assign({label,value,badge:badge||'',bd:badge?'inline-block':'none',bBg:'var(--ev-soft)',bFg:'var(--ev-ink)',fg:'var(--ink)',tip:''},o||{});
+    const gapT=S.evTat-S.diTat;
+    const chartStats=cm==='tat'?[st('Electric average',k.evTat,sMin(gapT)+' vs diesel',{bBg:gapT>0?'var(--di-soft)':'var(--ev-soft)',bFg:gapT>0?'var(--ink)':'var(--ev-ink)'}),st('Diesel average',k.diTat),st('Charging per electric trip',k.chg+' min'),st('Electric without charging',hm(S.evTat-S.chg),sMin(S.evTat-S.chg-S.diTat)+' vs diesel')]
+      :cm==='energy'?[st('Electric average',k.evSec,'−'+k.saving+'%'),st('Diesel average',k.diSec,k.ratio+'×',{bBg:'var(--di-soft)',bFg:'var(--ink)'}),st('Saved per 100 km',k.saved100+' kWh','',{fg:'var(--ev-ink)'}),st('Reaches the wheels',k.evPt+'%','diesel '+k.diPt+'%',{tip:'Powertrain efficiency'})]
+      :[st('Electric average',k.evSpd+' km/h'),st('Diesel average',k.diSpd+' km/h'),st('Electric time moving',k.evMov+'%'),st('Diesel time moving',k.diMov+'%')];
+
+    const gDash=(Math.max(0,Math.min(1,S.evPt/100))*251.3).toFixed(1);
+    const mk=(name,a,b)=>({name,total:a.sec.toFixed(2),prop:a.prop.toFixed(2),aux:a.aux.toFixed(2),idle:a.idle.toFixed(2),regen:a.regen.toFixed(2),pw:a.prop/3*100,aw:a.aux/3*100,iw:a.idle/3*100,rw:a.regen/3*100,c1:'var(--'+b+')',c2:'var(--'+b+'-2)',c3:'var(--'+b+'-3)'});
+    const breakdown=[mk('Electric bus',A,'ev'),mk('Diesel bus',B,'di')];
+    const pct=(e,d)=>{const x=d?(e/d-1)*100:0;return(x>0?'+':'−')+Math.abs(Math.round(x))+'% electric'};
+    const cr=(label,e,d,fmt)=>{const m=Math.max(e,d)||1;return{label,ev:fmt(e),di:fmt(d),ew:e/m*100,dw:d/m*100,delta:pct(e,d),dc:e<=d?'var(--ev-ink)':'var(--ink2)'}};
+    const costRows=[cr('Per km',A.cpk,B.cpk,v=>'₹'+v.toFixed(1)),cr('Per trip',A.cpt,B.cpt,v=>'₹'+inr(v)),cr('Per 100 km',A.cpk*100,B.cpk*100,v=>'₹'+inr(v))];
+
+    // energy calculation
+    const per=(list,fn)=>{const km=sum(list,'km')||1,s=sumF(list,fn);return{k:s/km,t:list.length?s/list.length:0}};
+    const sg=v=>(v<0?'−':'')+Math.abs(v).toFixed(2);
+    const CR=[
+      ['Energy at the wheels','Rolling resistance, air drag, speeding up and climbing',t=>t.wheel,'n'],
+      ['+ Drivetrain losses','Motor & inverter heat (electric) · engine & gearbox heat (diesel)',t=>(t.prop||0)-(t.wheel||0),'n'],
+      ['= Driving energy','',t=>t.prop,'s'],
+      ['+ AC & accessories','Air conditioning, compressor, lights',t=>t.aux,'n'],
+      ['+ Burned while idling','Engine running while stopped · diesel only',t=>t.idle,'n'],
+      ['− Recovered by braking','Regenerative braking back into the battery · electric only',t=>-(t.regen||0),'n'],
+      ['= Energy used','Battery energy (electric) · fuel energy (diesel)',t=>t.E,'t']
+    ];
+    const calcRows=CR.map(([label,note,fn,kind])=>{const a=per(ev,fn),b=per(di,fn);return{label,note,ev:ev.length?sg(a.k):'—',evT:ev.length?inr(a.t)+' kWh / trip':'',di:di.length?sg(b.k):'—',diT:di.length?inr(b.t)+' kWh / trip':'',fw:kind==='n'?500:700,bg:kind==='t'?'var(--ev-soft)':kind==='s'?'var(--card2)':'transparent',rad:kind==='n'?'0':'10px'}});
+    const gE=per(ev.filter(t=>t.grid!=null),t=>t.grid);
+    calcRows.push({label:'Energy drawn from the grid','note':'Battery energy plus charger losses · electric only',ev:ev.length?gE.k.toFixed(2):'—',evT:ev.length?inr(gE.t)+' kWh / trip':'',di:'—',diT:'',fw:500,bg:'transparent',rad:'0'});
+    const chLoss=A.E?(sumF(ev,t=>t.grid)/A.E-1)*100:0;
+    const effChips=[
+      {label:'Electric · km per kWh',value:A.E?(A.km/A.E).toFixed(2):'—',tip:'Energy efficiency'},
+      {label:'Diesel · km per litre',value:k.kmL,tip:'Fuel economy'},
+      {label:'Electric · reaches the wheels',value:k.evPt+'%',tip:'Powertrain efficiency'},
+      {label:'Diesel · reaches the wheels',value:k.diPt+'%',tip:'Powertrain efficiency'},
+      {label:'Charger losses',value:Math.round(chLoss)+'%',tip:'Grid energy vs battery energy'},
+      {label:'Energy in a litre of diesel',value:B.L?(B.E/B.L).toFixed(1)+' kWh':'—',tip:'Used to convert litres to kWh'}
+    ];
+
+    const lf=CORS.includes(this.state.league)?this.state.league:'All';
+    const lgSeg=seg(CORS.length,CORS.indexOf(lf));
+    const leagueOpts=CORS.map(c=>{const m=metaOf(c,T0);return{label:m.short,full:m.label,pick:()=>this.setState({league:c}),fg:c===lf?'var(--ink)':'var(--ink2)'}});
+    const lgAll=CORS.slice(1).map(c=>{const s=this.stats(T,c);return{c,s,sv:s.B.sec?(1-s.A.sec/s.B.sec)*100:0}});
+    const league=lgAll.filter(x=>lf==='All'||x.c===lf).map(({c,s,sv})=>({name:metaOf(c,T0).label,ev:s.A.sec.toFixed(2),di:s.B.sec.toFixed(2),ew:s.A.sec/3*100,dw:s.B.sec/3*100,saving:Math.round(sv),pick:()=>this.select(cor===c?'All':c),bg:c===cor?'var(--ev-soft)':'var(--card2)'}));
+
+    const evP=PH.map((_,i)=>avg(ev.map(t=>t.t[i]||0))),diP=PH.map((_,i)=>avg(di.map(t=>t.t[i]||0)));
+    const pm=Math.max(...evP,...diP,1);
+    const phases=PH.map((n,i)=>({name:PHP[i],tech:n+' phase',ev:evP[i].toFixed(0)+' min',di:diP[i].toFixed(0)+' min',ew:evP[i]/pm*85,dw:diP[i]/pm*85}));
+    const all=T.filter(t=>cor==='All'||t.cor===cor),pm2={};
+    all.forEach(t=>{(pm2[t.pair]=pm2[t.pair]||{})[t.type]=t});
+    const nPairs=Object.values(pm2).filter(x=>x.EV&&x.Diesel).length;
+    const tatGap=A.tat-B.tat;
+
+    // turnaround table
+    const tatRows=[];
+    for(const c of (cor==='All'?CORS.slice(1):[cor])){
+      const s=this.stats(T,c);
+      for(const dn of [...new Set(s.rows.map(t=>t.dir))].sort()){
+        const e=agg(s.ev.filter(t=>t.dir===dn)),d=agg(s.di.filter(t=>t.dir===dn));
+        const both=e.n&&d.n,g=e.tat-d.tat,dr=e.tat-e.chg-d.tat;
+        tatRows.push({dir:dn,cor:metaOf(c,T0).label,n:e.n+' / '+d.n,ev:e.n?hm(e.tat):'—',di:d.n?hm(d.tat):'—',gap:both?sMin(g):'—',gc:both&&g<=0?'var(--ev-ink)':'var(--ink)',chg:e.n?Math.round(e.chg)+' min':'—',drive:both?sMin(dr):'—',dc:both&&dr<=0?'var(--ev-ink)':'var(--ink)',km:Math.round(avg(s.rows.filter(t=>t.dir===dn).map(t=>t.km))),_g:both?g:null,_c:e.chg,_dn:dn});
+      }
+    }
+    const bigGap=tatRows.filter(r=>r._g!=null).sort((a,b)=>b._g-a._g)[0];
+
+    // phases
+    const phMode=this.state.phMode==='dist'?'dist':'time';
+    const pv=t=>phMode==='time'?t.t:t.d;
+    const tot=t=>pv(t).reduce((s,x)=>s+(x||0),0);
+    const phModes=[['time','Time'],['dist','Distance']].map(([id,label])=>({label,pick:()=>this.setState({phMode:id}),fg:id===phMode?'var(--ink)':'var(--ink2)'}));
+    const phSeg=seg(2,phMode==='time'?0:1);
+    const maxTot=Math.max(...chron.map(tot),1);
+    const fmtPh=v=>phMode==='time'?Math.round(v)+' min':(v||0).toFixed(1)+' km';
+    const phRows=chron.map(t=>{const tt=tot(t)||1;return{id:t.id,type:t.type==='EV'?'Electric':'Diesel',bc:t.type==='EV'?'var(--ev)':'var(--di)',when:dLabel(t.date)+' · '+clk(t.start)+' · '+dirShort(t.dir),bw:(tt/maxTot*100).toFixed(2),total:phMode==='time'?hm(tt):Math.round(tt)+' km',segs:pv(t).map((v,i)=>({w:((v||0)/tt*100).toFixed(2),bg:PCOL[i],tip:PHP[i]+' · '+fmtPh(v)+' ('+Math.round((v||0)/tt*100)+'%)'})),open:()=>openTrip(t.id)}});
+    const cEv=chron.filter(t=>t.type==='EV'),cDi=chron.filter(t=>t.type==='Diesel');
+    const prof=list=>{const ts=PH.map((_,i)=>sumF(list,t=>t.t[i])),ds=PH.map((_,i)=>sumF(list,t=>t.d[i]));return{ts,ds,tt:ts.reduce((a,b)=>a+b,0)||1,dt:ds.reduce((a,b)=>a+b,0)||1,n:list.length||1}};
+    const pE=prof(cEv),pD=prof(cDi);
+    const shr=(P,i)=>phMode==='time'?P.ts[i]/P.tt:P.ds[i]/P.dt;
+    const spdOf=(P,i)=>i===0||P.ts[i]<1?'—':(P.ds[i]/(P.ts[i]/60)).toFixed(1)+' km/h';
+    const phProf=PH.map((n,i)=>({name:PHP[i],tech:n+' phase',bg:PCOL[i],evS:cEv.length?Math.round(shr(pE,i)*100)+'%':'—',diS:cDi.length?Math.round(shr(pD,i)*100)+'%':'—',evA:cEv.length?fmtPh((phMode==='time'?pE.ts[i]:pE.ds[i])/pE.n)+' / trip':'',diA:cDi.length?fmtPh((phMode==='time'?pD.ts[i]:pD.ds[i])/pD.n)+' / trip':'',evV:cEv.length?spdOf(pE,i):'—',diV:cDi.length?spdOf(pD,i):'—'}));
+    const phAvg=[['Electric',pE,cEv,'var(--ev-ink)'],['Diesel',pD,cDi,'var(--ink)']].filter(x=>x[2].length).map(([label,P,_,fg])=>({label,fg,segs:PH.map((n,i)=>({w:(shr(P,i)*100).toFixed(2),bg:PCOL[i],tip:PHP[i]+' · '+Math.round(shr(P,i)*100)+'%'}))}));
+    const phLegend=PH.map((n,i)=>({name:PHP[i],tech:n+' phase',bg:PCOL[i]}));
+
+    // trips table
+    const COLS=[
+      ['id','Trip','left',t=>t.id,t=>t.id,''],
+      ['type','Bus','left',t=>t.type==='EV'?'Electric':'Diesel',t=>t.type,''],
+      ['dir','Direction','left',t=>t.dir,t=>t.dir,''],
+      ['date','Date','left',t=>dLabel(t.date),t=>t.date+String(t.start.toFixed(3)).padStart(7,'0'),''],
+      ['time','Start–end','left',t=>clk(t.start)+'–'+clk(t.start+t.tripH),t=>t.start,''],
+      ['km','km','right',t=>t.km.toFixed(0),t=>t.km,'Distance'],
+      ['tat','On route','right',t=>hm(t.tripH*60),t=>t.tripH,'Turnaround time (TAT), incl. charging'],
+      ['mov','Moving','right',t=>hm(t.movH*60),t=>t.movH,'Moving time'],
+      ['stat','Stopped','right',t=>hm(t.statH*60),t=>t.statH,'Stationary time (stops + idling)'],
+      ['chg','Charging','right',t=>t.t[0]?Math.round(t.t[0])+' min':'—',t=>t.t[0]||0,''],
+      ['spd','km/h','right',t=>t.spd.toFixed(1),t=>t.spd,'Average moving speed'],
+      ['sec','kWh/km','right',t=>t.sec.toFixed(2),t=>t.sec,'Energy per km (SEC)'],
+      ['E','kWh','right',t=>inr(t.E),t=>t.E,'Energy used'],
+      ['cost','Cost','right',t=>'₹'+inr(t.cost),t=>t.cost,'Energy cost'],
+      ['pair','Pair','left',t=>t.pair.replace(/^PAIR_/,'P')+(t.cls==='STRICT'?' · same day':''),t=>t.pair,'']
+    ];
+    const so=this.state.sort||{k:'date',d:1},sc=COLS.find(c=>c[0]===so.k)||COLS[3];
+    const sorted=chron.slice().sort((a,b)=>{const x=sc[4](a),y=sc[4](b);return(typeof x==='string'?x.localeCompare(y):x-y)*so.d});
+    const tblHead=COLS.map(c=>({l:c[1]+(c[0]===sc[0]?(so.d>0?' ↑':' ↓'):''),al:c[2],tip:c[5],fg:c[0]===sc[0]?'var(--ink)':'var(--ink2)',sort:()=>this.setState({sort:{k:c[0],d:c[0]===sc[0]?-so.d:1}})}));
+    const tblRows=sorted.map(t=>({open:()=>openTrip(t.id),cells:COLS.map((c,i)=>({v:c[3](t),al:c[2],fw:i===0?700:500,fg:i===1?(t.type==='EV'?'var(--ev-ink)':'var(--ink)'):'var(--ink)'}))}));
+
+    const xlo=35,xhi=75;
+    const dots=rows.map(t=>({x:(Math.max(xlo,Math.min(xhi,t.spd))-xlo)/(xhi-xlo)*100,y:(1-Math.min(t.sec,3)/3)*100,bg:t.type==='EV'?'var(--ev)':'var(--di)',tip:t.id+' · '+(t.type==='EV'?'Electric':'Diesel')+' · '+t.sec.toFixed(2)+' kWh/km at '+t.spd.toFixed(0)+' km/h',open:()=>openTrip(t.id)}));
+    const xTicks=[35,45,55,65,75].map(v=>({v:v+' km/h',x:(v-xlo)/(xhi-xlo)*100}));
+    const eTicks=[3,2,1,0].map(v=>({v:v.toFixed(1),y:(1-v/3)*100}));
+    const dirStats=dirNames.map(dn=>({dn,a:agg(ev.filter(t=>t.dir===dn)),b:agg(di.filter(t=>t.dir===dn))}));
+    const dirs=dirStats.map(({dn,a,b})=>({label:dirShort(dn),full:dn,ev:a.sec.toFixed(2),di:b.sec.toFixed(2),eh:a.sec/3*100,dh:b.sec/3*100}));
+    const latest=[...rows].sort((a,b)=>chrono(b,a)).slice(0,6).map(t=>({id:t.id,dir:dirShort(t.dir),type:t.type==='EV'?'Electric':'Diesel',when:dLabel(t.date)+' · '+clk(t.start)+' · '+t.km.toFixed(0)+' km',sec:t.sec.toFixed(2)+' kWh/km',bar:t.type==='EV'?'var(--ev)':'var(--di)',chipBg:t.type==='EV'?'var(--ev-soft)':'var(--di-soft)',chipFg:t.type==='EV'?'var(--ev-ink)':'var(--ink)',open:()=>openTrip(t.id)}));
+
+    const pick=(list,fn,dirn)=>list.length?list.reduce((a,b)=>(fn(b)-fn(a))*dirn>0?b:a):null;
+    let chartHint;
+    if(cm==='tat'){const lo=pick(cEv,t=>t.tripH,-1),hi=pick(cEv,t=>t.tripH,1);chartHint=lo?'Quickest electric trip: '+lo.id+' on '+dLabel(lo.date)+' in '+hm(lo.tripH*60)+'. Slowest: '+hi.id+' at '+hm(hi.tripH*60)+(hi.t[0]?', with '+Math.round(hi.t[0])+' min charging.':'.'):'No electric trips in this selection.'}
+    else if(cm==='energy'){const best=pick(cEv,t=>t.sec,-1),worst=pick(cDi,t=>t.sec,1);chartHint=best?'Most efficient electric trip here: '+best.id+' on '+dLabel(best.date)+' at '+best.sec.toFixed(2)+' kWh/km.'+(worst?' Thirstiest diesel run: '+worst.id+' at '+worst.sec.toFixed(2)+'.':''):'No electric trips in this selection.'}
+    else{const fe=pick(chron,t=>t.spd,1);chartHint=fe?'Fastest trip: '+fe.id+' ('+(fe.type==='EV'?'electric':'diesel')+') averaging '+fe.spd.toFixed(1)+' km/h while moving on '+dLabel(fe.date)+'.':'No trips in this selection.'}
+    const drive=A.tat-A.chg-B.tat;
+    const evDirs=dirStats.filter(d=>d.a.n);
+    let dirHint='Pick a corridor to compare its two directions.';
+    if(evDirs.length>=2){const hi=evDirs.reduce((a,b)=>b.a.sec>a.a.sec?b:a),lo=evDirs.reduce((a,b)=>b.a.sec<a.a.sec?b:a);dirHint=dirShort(hi.dn)+' takes '+Math.round((hi.a.sec/lo.a.sec-1)*100)+'% more energy than '+dirShort(lo.dn).replace('To ','to ')+' on the electric bus'+(cor==='All'?' — the biggest gap across corridors.':' — mostly the climb.')}
+    const topLg=lgAll.filter(x=>x.s.A.n&&x.s.B.n).sort((a,b)=>b.sv-a.sv)[0];
+    const cruiseE=Math.round(shr(pE,6)*100),cruiseD=Math.round(shr(pD,6)*100),stopE=Math.round((shr(pE,1)+shr(pE,2)+shr(pE,3))*100),stopD=Math.round((shr(pD,1)+shr(pD,2)+shr(pD,3))*100);
+    const lossE=A.prop-(A.E?sum(ev,'wheel')/A.km:0),lossD=B.prop-(B.E?sum(di,'wheel')/B.km:0);
+    const hints={
+      chart:chartHint,
+      energy:A.n?'AC and accessories take '+Math.round(A.aux/((A.prop+A.aux)||1)*100)+'% of the electric bus\'s energy — the biggest lever after driving itself. Braking gives back '+Math.round(A.regen/((A.prop+A.aux)||1)*100)+'%.':'No electric trips in this selection.',
+      cost:A.n?'Over '+inr(A.rawKm)+' electric km, energy cost ₹'+inr((B.cpk-A.cpk)*A.rawKm)+' less than diesel would have.':'No electric trips in this selection.',
+      league:topLg?'Biggest saving on '+metaOf(topLg.c,T0).label+' — the electric bus uses '+Math.round(topLg.sv)+'% less energy there.':'',
+      tat:A.n?'Charging adds about '+Math.round(A.chg)+' min to each electric trip. Leave it out and the electric bus is '+Math.abs(Math.round(drive))+' min '+(drive<=0?'faster':'slower')+' than diesel.':'No electric trips in this selection.',
+      tatTable:bigGap?'Biggest gap: '+bigGap._dn+' — electric takes '+sMin(bigGap._g).replace('+','')+' '+(bigGap._g>=0?'longer':'less')+' than diesel, of which '+Math.round(bigGap._c)+' min is charging.':'Not enough paired trips to compare directions.',
+      phases:(cEv.length&&cDi.length)?'By '+(phMode==='time'?'time':'distance')+', the electric bus spends '+cruiseE+'% cruising vs '+cruiseD+'% for diesel, and '+stopE+'% stopped, idling or creeping vs '+stopD+'%.'+(phMode==='time'?' Charging takes '+Math.round(shr(pE,0)*100)+'% of electric time.':''):'Need both electric and diesel trips in this selection.',
+      calc:(A.n&&B.n)?'Drivetrain losses are the big difference: diesel loses '+lossD.toFixed(2)+' kWh per km as heat, electric just '+lossE.toFixed(2)+'.':'Need both electric and diesel trips in this selection.',
+      dir:dirHint,
+      scatter:'Average moving speed: electric '+k.evSpd+' km/h, diesel '+k.diSpd+' km/h. Diesel sits higher at every speed.'
+    };
+
+    const shState=this.state.sheet;if(shState)this.lastSheet=shState;const sh=shState||this.lastSheet;
+    const sheet={op:shState?1:0,pe:shState?'auto':'none',tf:shState?'translateY(0) scale(1)':'translateY(28px) scale(.95)',isTrip:false,isMetric:false,kicker:'',title:'',sub:'',accent:'var(--ev)'};
+    let tS={stats:[],phases:[],energy:[],cmp:[],hasMate:false,totalMin:0,evHead:'',diHead:'',verdict:'',prev:()=>{},next:()=>{},noPrev:true,noNext:true,prevOp:.4,nextOp:.4};
+    let mS={aLabel:'',aVal:'',bLabel:'',bVal:'',explain:'',formula:'',rows:[]};
+    if(sh&&sh.kind==='trip'){
+      const t=T0.find(x=>x.id===sh.id&&x.u===1)||T0.find(x=>x.id===sh.id);
+      if(t){
+        const isEv=t.type==='EV',b=isEv?'ev':'di';
+        const nav=chron.some(x=>x.id===t.id)?chron:T0.filter(x=>x.u===1).sort(chrono);
+        const ix=nav.findIndex(x=>x.id===t.id),pvT=nav[ix-1],nxT=nav[ix+1];
+        this.prevId=pvT&&pvT.id;this.nextId=nxT&&nxT.id;
+        Object.assign(sheet,{isTrip:true,accent:'var(--'+b+')',kicker:(isEv?'Electric bus':'Diesel bus')+' · '+metaOf(t.cor,T0).label,title:t.id+' · '+dirShort(t.dir),sub:dLabel(t.date)+' '+t.date.slice(0,4)+' · '+clk(t.start)+' → '+clk(t.start+t.tripH)+' · '+t.pair+(t.cls==='STRICT'?' · same-day pair':'')});
+        const tt=t.t.reduce((s,x)=>s+(x||0),0)||1;
+        const em=Math.max(t.prop||0,t.aux||0,t.idle||0,t.regen||0,1);
+        const mate=T0.find(x=>x.pair===t.pair&&x.type!==t.type);
+        const e=isEv?t:mate,d=isEv?mate:t;
+        tS={
+          stats:[['Time on route',hm(t.tripH*60),'Turnaround time (TAT), incl. charging'],['Moving',hm(t.movH*60),'Moving time'],['Stopped',hm(t.statH*60),'Stationary time'],isEv?['Charging',Math.round(t.t[0]||0)+' min','']:['Diesel burned',(t.L||0).toFixed(1)+' L',''],['Distance',t.km.toFixed(1)+' km',''],['Moving speed',t.spd.toFixed(1)+' km/h','Average speed while moving'],['Energy per km',t.sec.toFixed(2)+' kWh','Specific energy consumption (SEC)'],['Energy used',inr(t.E)+' kWh',''],['Energy cost','₹'+inr(t.cost),''],['Reaches the wheels',Math.round(t.pt*100)+'%','Powertrain efficiency']].map(([label,value,tip])=>({label,value,tip})),
+          totalMin:Math.round(tt),
+          phases:PH.map((n,i)=>({name:PHP[i],tech:n+' phase · '+(t.d[i]||0).toFixed(1)+' km',min:Math.round(t.t[i]||0),w:(t.t[i]||0)/tt*100,bg:PCOL[i]})).filter(x=>x.min>0),
+          energy:[['Driving',t.prop,'var(--'+b+')'],['AC & accessories',t.aux,'var(--'+b+'-2)'],['Burned while idling',t.idle,'var(--'+b+'-3)'],['Recovered by braking',-(t.regen||0),'var(--ev-2)']].filter(x=>Math.abs(x[1]||0)>=0.5).map(([name,v,bg])=>({name,v:(v<0?'−':'')+inr(Math.abs(v)),w:Math.abs(v)/em*100,bg})),
+          hasMate:!!mate,
+          evHead:e?'Electric · '+e.id:'',diHead:d?'Diesel · '+d.id:'',
+          cmp:mate?[['Time on route',x=>hm(x.tripH*60)],['Moving',x=>hm(x.movH*60)],['Energy per km',x=>x.sec.toFixed(2)+' kWh'],['Energy used',x=>inr(x.E)+' kWh'],['Moving speed',x=>x.spd.toFixed(1)+' km/h'],['Energy cost',x=>'₹'+inr(x.cost)],['Started',x=>dLabel(x.date)+' '+clk(x.start)]].map(([label,fn])=>({label,a:fn(e),b:fn(d)})):[],
+          verdict:mate?'The electric bus used '+Math.round((1-e.sec/d.sec)*100)+'% less energy per km and took '+sMin((e.tripH-d.tripH)*60).replace('+','')+' '+(e.tripH>=d.tripH?'longer':'less')+' on route than its paired diesel run'+(t.cls==='STRICT'?', running at the same time.':', run on a different day.'):'',
+          prev:()=>pvT&&openTrip(pvT.id),next:()=>nxT&&openTrip(nxT.id),noPrev:!pvT,noNext:!nxT,prevOp:pvT?1:.4,nextOp:nxT?1:.4
+        };
+      }
+    }
+    if(sh&&sh.kind==='metric'){
+      const kwhL=B.L?B.E/B.L:0;
+      const D={
+        tat:{kicker:'Both buses',title:'Time on route',aLabel:'Electric',aVal:k.evTat,bLabel:'Diesel',bVal:k.diTat,explain:'The turnaround time (TAT): from the start of the trip to the end. For the electric bus it includes the time spent charging on the way; diesel refuelling isn\'t logged.',formula:'trip end − trip start',val:x=>x.tat,fmt:v=>hm(v),note:(a,b)=>b?sMin(a-b):''},
+        move:{kicker:'Both buses',title:'Time spent moving',aLabel:'Electric',aVal:k.evMov+'%',bLabel:'Diesel',bVal:k.diMov+'%',explain:'The share of the trip spent actually driving. The rest is stops, idling and creeping in traffic — plus charging for the electric bus.',formula:'moving time ÷ time on route',val:x=>x.mov*100,fmt:v=>Math.round(v)+'%',note:(a,b)=>b?(a-b>=0?'+':'−')+Math.abs(Math.round(a-b))+' pts':''},
+        ev:{kicker:'Electric bus',title:'Energy per km',aLabel:'Electric',aVal:k.evSec+' kWh',bLabel:'Diesel',bVal:k.diSec+' kWh',explain:'How much energy each bus needs to cover one kilometre. Lower is better. Diesel litres are converted to kWh (about '+kwhL.toFixed(1)+' kWh per litre) so both are on the same scale.',formula:'energy used (kWh) ÷ distance (km)',val:x=>x.sec,fmt:v=>v.toFixed(2)+' kWh'},
+        save:{kicker:'Electric vs diesel',title:'Energy saving',aLabel:'Less energy',aVal:k.saving+'%',bLabel:'Diesel uses',bVal:k.ratio+'× more',explain:'How much less energy the electric bus uses than diesel over the same routes. Most of the gap comes from the electric drivetrain wasting far less energy as heat.',formula:'1 − electric kWh/km ÷ diesel kWh/km',val:x=>x.sec,fmt:v=>v.toFixed(2)+' kWh'}
+      }[sh.id];
+      if(D){
+        Object.assign(sheet,{isMetric:true,kicker:D.kicker,title:D.title,sub:M.label+' · '+(strict?'same-day pairs only':'all pairs'),accent:'var(--ev)'});
+        const vals=lgAll.map(x=>({c:x.c,a:D.val(x.s.A),b:D.val(x.s.B)}));
+        const mx=Math.max(...vals.map(v=>Math.max(v.a,v.b)),0.0001);
+        const nt=D.note||((a,b)=>b?'−'+Math.round((1-a/b)*100)+'%':'');
+        mS={...D,rows:vals.map(v=>({name:metaOf(v.c,T0).label,ev:'Electric '+D.fmt(v.a),di:'Diesel '+D.fmt(v.b),ew:v.a/mx*100,dw:v.b/mx*100,note:nt(v.a,v.b)}))};
+      }
+    }
+
+    let skeleton=null;
+    if(loading){
+      const sk=(key,s2)=>React.createElement('div',{key,style:Object.assign({borderRadius:22,background:'linear-gradient(90deg,var(--card) 0%,var(--card2) 45%,var(--card) 90%)',backgroundSize:'900px 100%',animation:'shimmer 1.3s linear infinite'},s2)});
+      skeleton=React.createElement('div',{style:{display:'flex',flexDirection:'column',gap:20}},React.createElement('div',{style:{display:'flex',gap:12,flexWrap:'wrap'}},[0,1,2,3].map(i=>sk(i,{flex:'1 1 200px',height:72}))),sk('c',{height:460}));
+    }
+
+    return{
+      ...this.estVals(),
+      hdrRef:this.hdrRef,tabTop:(this.state.hdrH||72)+8,
+      k,corridors,corSeg,themes,thSeg,tabs,tabSeg,corLabel:M.label,corSub:M.sub,
+      isEnergy:tab==='energy',isTat:tab==='tat',isPhases:tab==='phases',isTrips:tab==='trips',
+      nUnique:rows.length,nInst:all.length,
+      miniBars,secSpark,saveSpark,
+      chart:{title:C.title,unit:C.unit,unitLong:C.unitLong},chSeg,chOpts,chartStats,
+      evLine,diLine,evArea,tripPts,tripBars,avgLines,avgBand,gapPill,tripLabels,tripChartW:nS*40,yTicks,eTicks,xTicks,gDash,
+      hasDirSeg,noDirSeg:!hasDirSeg,dirSeg,dirOpts,tripOpts,onTrip:e=>{const v=e.target.value;if(v)openTrip(v)},
+      scrub,
+      onScrub:e=>{const r=e.currentTarget.getBoundingClientRect(),cx=e.touches?e.touches[0].clientX:e.clientX,n=this.chron.length;if(!n)return;const i=Math.max(0,Math.min(n-1,Math.floor((cx-r.left)/r.width*n)));if(i!==this.state.scrub)this.setState({scrub:i})},
+      onScrubEnd:()=>this.setState({scrub:-1}),
+      onScrubClick:()=>{const t=this.chron&&this.chron[this.state.scrub];if(t)openTrip(t.id)},
+      breakdown,costRows,calcRows,effChips,league,leagueOpts,lgSeg,phases,tatRows,dots,dirs,latest,hints,
+      ph:{word:phMode==='time'?'time':'distance',scope,n:chron.length},phModes,phSeg,phRows,phProf,phAvg,phLegend,
+      tblHead,tblRows,tblN:chron.length,
+      evTatH:hm(S.evTat),diTatH:hm(S.diTat),tatGapLabel:'Electric '+(tatGap>=0?'+':'−')+Math.abs(Math.round(tatGap))+' min vs diesel, incl. charging',
+      m:{wheel:(sum(rows,'wheel')/(sum(rows,'km')||1)).toFixed(2)},
+      headStats:[{label:'Trips',value:rows.length,tip:''},{label:'Pairs',value:nPairs,tip:'EV + diesel runs compared head to head'},{label:'km logged',value:k.kmK+'k',tip:''},{label:'Avg trip',value:Math.round(avg(rows.map(t=>t.km)))+' km',tip:''},{label:'Diesel burned',value:k.litres+' L',tip:''}],
+      toggleStrict:()=>this.animate({strict:!strict,scrub:-1}),swTrack:strict?'var(--ev)':'var(--n2)',swKnob:strict?18:2,
+      strictTip:hasCls?'Only pairs where both buses ran at the same time ('+new Set(T0.filter(t=>t.cls==='STRICT').map(t=>t.pair)).size+' pairs). Off = all pairs, incl. different-day runs by one observer.':'Pair class not found in the loaded workbook',
+      basisLabel:strict?'same-day pairs only':'all pairs',
+      loading,notLoading:!loading,skeleton,loadLabel:loading?'Loading…':'Load Excel',srcText,srcColor:err?'#c0503f':'var(--ink2)',canReset:!!src&&!loading,
+      onFile:e=>{const fl=e.target.files&&e.target.files[0];e.target.value='';this.loadFile(fl)},
+      resetData:()=>{this.custom=null;try{localStorage.removeItem(LS_KEY)}catch(x){}this.setState({src:null,err:null,cor:'All',dir:'All',scrub:-1})},
+      dragging:!!this.state.dragging,
+      sheet,tS,mS,closeSheet:()=>this.setState({sheet:null}),stop:e=>e.stopPropagation(),
+      openMetric:{tat:()=>this.setState({sheet:{kind:'metric',id:'tat'}}),move:()=>this.setState({sheet:{kind:'metric',id:'move'}}),ev:()=>this.setState({sheet:{kind:'metric',id:'ev'}}),save:()=>this.setState({sheet:{kind:'metric',id:'save'}})}
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+name: TAT dashboard
+on:
+  push:
+    branches: [main]
+    paths: ['models/**', 'Results/**', 'src/**', 'config/**', 'dashboard/**', 'tools/dashboard/**', 'requirements-dashboard.txt', 'package*.json', '.github/workflows/dashboard.yml']
+  workflow_dispatch:
+  repository_dispatch:
+    types: [part1-updated]
+  schedule:
+    - cron: '17 * * * *'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: tat-dashboard
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: TAT_MS_INTERCITY_MODELLING
+      - uses: actions/checkout@v4
+        with:
+          repository: Hameeda125/TAT_MS_INTERCITY
+          path: TAT_MS_INTERCITY
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dashboard dependencies
+        working-directory: TAT_MS_INTERCITY_MODELLING
+        run: |
+          pip install -r requirements-dashboard.txt
+          npm ci
+      - name: Build from saved models and current training data
+        working-directory: TAT_MS_INTERCITY_MODELLING
+        run: python tools/dashboard/build.py --part1 ../TAT_MS_INTERCITY --out ../site
+      - name: Verify inference and data contract
+        working-directory: TAT_MS_INTERCITY_MODELLING
+        run: node tools/dashboard/test_dashboard.js ../site
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tat-dashboard-website
+          path: site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

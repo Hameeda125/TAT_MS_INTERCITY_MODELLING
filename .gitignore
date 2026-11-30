@@ -19,3 +19,7 @@ __pycache__/
 # System files
 .DS_Store
 Thumbs.db
+# Generated dashboard assets
+node_modules/
+build/
+site/

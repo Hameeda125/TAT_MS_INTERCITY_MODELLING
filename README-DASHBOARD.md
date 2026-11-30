@@ -1,0 +1,42 @@
+# TAT integrated application
+
+The four-page dashboard uses the saved FULL_DL five-seed ensembles from this repository and the current training workbooks from `Hameeda125/TAT_MS_INTERCITY`. No manual Excel upload is required to update the published dashboard.
+
+## Daily use
+
+Open https://hameeda125.github.io/TAT_MS_INTERCITY_MODELLING/ . Use Estimator for a diesel GPS file, Energy for the paired trip records, and Model health for dataset/model freshness and evaluation results. GPS files are processed in the browser, not uploaded to a server.
+
+Hameeda continues training with her existing Python pipeline. Push the updated training workbooks to Part 1, then push `models/` and `Results/` here after training. Each model push builds, tests and publishes a complete new website. Part 1 updates are also checked hourly by GitHub Actions (scheduled runs can be delayed). Actions > TAT dashboard > Run workflow triggers a build immediately.
+
+Open pages check for a new deployment every minute. Home, Energy and Model health refresh automatically. Estimator offers a Load latest version button so an uploaded trip is not silently discarded. The estimator uses the saved model even when marked stale; stale means the model's training fingerprint differs from today's workbooks, not that retraining has occurred.
+
+## One-time hosting
+
+Repository Settings > Pages > Source must be **GitHub Actions**. An owner/admin must change this if needed. The workflow requires Pages and Actions to be enabled. Each successful build also uploads a downloadable `tat-dashboard-website` artifact before deployment.
+
+## Local build
+
+Use Python 3.13 and Node 22. Check out the two repositories alongside one another with their original names, then in this repository:
+
+```text
+python -m pip install -r requirements-dashboard.txt
+npm ci
+python tools/dashboard/build.py --part1 ../TAT_MS_INTERCITY --out site
+node tools/dashboard/test_dashboard.js site
+python -m http.server 8765 --bind 127.0.0.1 --directory site
+```
+
+Open http://127.0.0.1:8765 . The workflow performs the same build/test sequence. An incomplete model export fails publication, retaining the last good website. Workbook/model changes must be committed and pushed to reach the hosted application. Training itself is deliberately run by Hameeda's existing pipeline; the dashboard does not start expensive training jobs.
+
+## Model and data contract
+
+* Inputs: 15 ICE parameters computed from the uploaded GPS log.
+* Predictions: the existing FULL_DL model, exported with its scalers, feature/target order and five saved weight sets. ReLU hidden layers and nonnegative output postprocessing match `src/dl/full_dl.py`.
+* Final TAT: predicted six noncharging phase times plus the common charging rule. Direct TAT output is retained separately. Changing the backend architecture/processing rules requires corresponding adapter validation.
+* Energy/cost/emissions: physics-derived estimates, not measured electricity/fuel consumption or neural-network predictions.
+* Reported median absolute error is a saved pair-LOPO evaluation metric, not a confidence interval or guaranteed bound. Repeated EV trips can make pair-level validation optimistic; Model health exposes this limitation.
+* 108 records in the initial dataset are two records for each of 54 pairs; they are not 108 independent recordings.
+
+`config/dashboard_config.json` selects FULL_DL or the explicitly labelled HYBRID benchmark. The historical `retrain_on_github` setting is not used by this workflow.
+
+SheetJS is pinned to the official 0.20.3 distribution and copied into the site at build time. React/Babel and fonts are loaded by the retained design runtime from their existing CDNs.
