@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <title>TAT Energy Dashboard</title>
@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="study.css">
 </head>
 <body>
-<nav aria-label="Dashboard pages" style="padding:12px 24px;font:14px system-ui;display:flex;gap:20px;background:#173d2c"><a style="color:white" href="study.html">Study overview</a><a style="color:white" href="estimator.html">Trip dashboard</a><a style="color:white" href="energy.html">Recorded trips</a><a style="color:white" href="checks.html">Model health</a></nav>
+<nav aria-label="Dashboard pages" style="padding:12px 24px;font:14px system-ui;display:flex;gap:20px;background:#173d2c"><b class="institute">IIT Madras <span>/</span> Transport research</b><a style="color:white" href="study.html">Study overview</a><a style="color:white" href="estimator.html">Trip dashboard</a><a aria-current="page" style="color:white" href="energy.html">Recorded trips</a><a style="color:white" href="checks.html">Model health</a></nav>
 <div id="scenario-panel"></div>
 <x-dc>
 <helmet>
@@ -43,7 +43,7 @@ select option{background:var(--card);color:var(--ink)}
         <div style="font-size:28px;font-weight:700;letter-spacing:-.025em;margin-top:4px;text-wrap:balance">{{ sheet.title }}</div>
         <div style="font-size:13px;color:var(--ink2);margin-top:4px">{{ sheet.sub }}</div>
       </div>
-      <button onClick="{{ closeSheet }}" style="border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:600;background:var(--seg);color:var(--ink);padding:9px 16px;border-radius:6px" style-active="transform:scale(.94)">Done</button>
+      <button onClick="{{ closeSheet }}" style="border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:600;background:var(--seg);color:var(--ink);padding:9px 16px;border-radius:6px">Done</button>
     </div>
     <sc-if value="{{ sheet.isTrip }}" hint-placeholder-val="{{ false }}">
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">
@@ -79,9 +79,9 @@ select option{background:var(--card);color:var(--ink)}
         </div>
       </sc-if>
       <div style="display:flex;justify-content:space-between;gap:10px">
-        <button onClick="{{ tS.prev }}" disabled="{{ tS.noPrev }}" style="border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:600;background:var(--seg);color:var(--ink);padding:10px 16px;border-radius:6px;opacity:{{ tS.prevOp }}" style-active="transform:scale(.95)">‹ Previous trip</button>
+        <button onClick="{{ tS.prev }}" disabled="{{ tS.noPrev }}" style="border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:600;background:var(--seg);color:var(--ink);padding:10px 16px;border-radius:6px;opacity:{{ tS.prevOp }}">‹ Previous trip</button>
         <span style="font-size:12px;color:var(--ink2);align-self:center">← → keys work too</span>
-        <button onClick="{{ tS.next }}" disabled="{{ tS.noNext }}" style="border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:600;background:var(--seg);color:var(--ink);padding:10px 16px;border-radius:6px;opacity:{{ tS.nextOp }}" style-active="transform:scale(.95)">Next trip ›</button>
+        <button onClick="{{ tS.next }}" disabled="{{ tS.noNext }}" style="border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:600;background:var(--seg);color:var(--ink);padding:10px 16px;border-radius:6px;opacity:{{ tS.nextOp }}">Next trip ›</button>
       </div>
     </sc-if>
     <sc-if value="{{ sheet.isMetric }}" hint-placeholder-val="{{ false }}">
@@ -110,26 +110,26 @@ select option{background:var(--card);color:var(--ink)}
     <div style="max-width:1400px;margin:0 auto;padding:12px 28px;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center">
       <div style="display:flex;align-items:center;gap:12px;flex:1 1 300px;min-width:0">
         <div style="width:46px;height:46px;flex:0 0 auto;background:#fff;border-radius:50%;padding:3px;box-sizing:border-box;box-shadow:0 0 0 .5px var(--line)"><image-slot id="iitm-logo" shape="circle" fit="contain" placeholder="IITM logo" style="width:40px;height:40px"></image-slot></div>
-        <h1 style="margin:0;font-family:'Segoe UI',system-ui,sans-serif;font-size:27px;font-weight:600;letter-spacing:-.035em;line-height:1;display:flex;flex-wrap:wrap;gap:0 8px"><span>TAT Energy</span><span style="font-weight:500;color:var(--ev)">Dashboard</span></h1>
+        <h1 style="margin:0;font-family:Inter,system-ui,sans-serif;font-size:27px;font-weight:600;letter-spacing:-.035em;line-height:1;display:flex;flex-wrap:wrap;gap:0 8px"><span>TAT Energy</span><span style="font-weight:500;color:var(--ev)">Dashboard</span></h1>
       </div>
       <div style="position:relative;display:grid;grid-template-columns:{{ corSeg.cols }};background:var(--seg);border-radius:6px;padding:3px;flex:0 1 470px;min-width:0">
         <div style="position:absolute;top:3px;bottom:3px;left:calc(3px + (100% - 6px) * {{ corSeg.f }});width:calc((100% - 6px) * {{ corSeg.w }});background:var(--seg-on);border-radius:6px;box-shadow:0 3px 10px var(--shadow);transition:left .5s cubic-bezier(.34,1.45,.64,1)"></div>
         <sc-for list="{{ corridors }}" as="c" hint-placeholder-count="4">
-          <button onClick="{{ c.pick }}" title="{{ c.full }}" style="position:relative;z-index:1;border:0;background:transparent;font:inherit;font-size:13px;font-weight:600;color:{{ c.fg }};padding:8px 10px;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .25s,transform .3s cubic-bezier(.34,1.45,.64,1)" style-active="transform:scale(.93)">{{ c.label }}</button>
+          <button onClick="{{ c.pick }}" title="{{ c.full }}" style="position:relative;z-index:1;border:0;background:transparent;font:inherit;font-size:13px;font-weight:600;color:{{ c.fg }};padding:8px 10px;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .25s,transform .3s cubic-bezier(.34,1.45,.64,1)">{{ c.label }}</button>
         </sc-for>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <button onClick="{{ toggleStrict }}" title="{{ strictTip }}" style="border:0;cursor:pointer;font:inherit;display:flex;align-items:center;gap:8px;background:var(--seg);border-radius:6px;padding:4px 12px 4px 4px;font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap;transition:transform .3s cubic-bezier(.34,1.45,.64,1)" style-active="transform:scale(.94)">
+        <button onClick="{{ toggleStrict }}" title="{{ strictTip }}" style="border:0;cursor:pointer;font:inherit;display:flex;align-items:center;gap:8px;background:var(--seg);border-radius:6px;padding:4px 12px 4px 4px;font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap;transition:transform .3s cubic-bezier(.34,1.45,.64,1)">
           <span style="width:40px;height:24px;border-radius:12px;background:{{ swTrack }};position:relative;transition:background .3s;flex:0 0 auto"><span style="position:absolute;top:2px;left:{{ swKnob }}px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.25);transition:left .45s cubic-bezier(.34,1.56,.64,1)"></span></span>Same-day pairs
         </button>
-        <label title="Load the saved .xlsx – or drag it anywhere onto the page" style="display:flex;align-items:center;gap:7px;background:var(--seg);color:var(--ink);border-radius:6px;padding:4px 12px 4px 4px;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap;transition:transform .3s cubic-bezier(.34,1.45,.64,1)" style-active="transform:scale(.94)">
+        <label title="Load the saved .xlsx – or drag it anywhere onto the page" style="display:flex;align-items:center;gap:7px;background:var(--seg);color:var(--ink);border-radius:6px;padding:4px 12px 4px 4px;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap;transition:transform .3s cubic-bezier(.34,1.45,.64,1)">
           <span style="width:24px;height:24px;border-radius:50%;background:var(--ev);color:var(--on-ev);display:grid;place-items:center;font-size:12px;line-height:1">↑</span>{{ loadLabel }}
           <input type="file" accept=".xlsx,.xlsm" onChange="{{ onFile }}" style="display:none">
         </label>
         <div title="Appearance" style="position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--seg);border-radius:6px;padding:3px;width:168px">
           <div style="position:absolute;top:3px;bottom:3px;left:calc(3px + (100% - 6px) * {{ thSeg.f }});width:calc((100% - 6px) / 3);background:var(--seg-on);border-radius:6px;box-shadow:0 2px 8px var(--shadow);transition:left .45s cubic-bezier(.34,1.45,.64,1)"></div>
           <sc-for list="{{ themes }}" as="t" hint-placeholder-count="3">
-            <button onClick="{{ t.pick }}" style="position:relative;z-index:1;border:0;background:transparent;font:inherit;font-size:12px;font-weight:600;color:{{ t.fg }};padding:6px 0;cursor:pointer;border-radius:6px" style-active="transform:scale(.92)">{{ t.label }}</button>
+            <button onClick="{{ t.pick }}" style="position:relative;z-index:1;border:0;background:transparent;font:inherit;font-size:12px;font-weight:600;color:{{ t.fg }};padding:6px 0;cursor:pointer;border-radius:6px">{{ t.label }}</button>
           </sc-for>
         </div>
       </div>
@@ -151,22 +151,22 @@ select option{background:var(--card);color:var(--ink)}
     <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}">{{ skeleton }}</sc-if>
     <sc-if value="{{ notLoading }}" hint-placeholder-val="{{ true }}">
     <div style="display:flex;flex-wrap:wrap;gap:12px"><div style="flex:1 1 440px;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
-      <button onClick="{{ openMetric.ev }}" style="border:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;min-width:0;background:var(--card);border-radius:6px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)" style-active="transform:scale(.97)">
+      <button onClick="{{ openMetric.ev }}" style="border:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;min-width:0;background:var(--card);border-radius:6px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)">
         <span style="display:flex;flex-direction:column;gap:2px"><span title="Specific energy consumption (SEC)" style="font-size:12px;color:var(--ink2);font-weight:600">Electric · energy per km</span><span style="font-size:24px;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums">{{ k.evSec }}<span style="font-size:13px;font-weight:600;color:var(--ink2)"> kWh</span></span></span>
         <span style="display:flex;align-items:flex-end;gap:4px;height:30px">
           <sc-for list="{{ miniBars }}" as="b" hint-placeholder-count="7"><span style="width:5px;border-radius:3px;background:{{ b.bg }};height:{{ b.h }}%;transition:height .7s cubic-bezier(.2,.8,.2,1)"></span></sc-for>
         </span>
       </button>
-      <button onClick="{{ openMetric.di }}" style="border:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;min-width:0;background:var(--card);border-radius:6px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)" style-active="transform:scale(.97)">
+      <button onClick="{{ openMetric.di }}" style="border:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;min-width:0;background:var(--card);border-radius:6px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)">
         <span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:var(--ink2);font-weight:600">Diesel · energy per km</span><span style="font-size:24px;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums">{{ k.diSec }}<span style="font-size:13px;font-weight:600;color:var(--ink2)"> kWh</span></span></span>
         <svg viewBox="0 0 100 40" preserveAspectRatio="none" style="width:64px;height:28px;overflow:visible;flex:0 0 auto"><path d="{{ diSpark }}" style="fill:none;stroke:var(--di-2);stroke-width:2;vector-effect:non-scaling-stroke"></path></svg>
       </button>
       </div><div style="flex:1 1 440px;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
-      <button onClick="{{ openMetric.cost }}" style="border:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;min-width:0;background:var(--card);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)" style-active="transform:scale(.97)">
+      <button onClick="{{ openMetric.cost }}" style="border:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;min-width:0;background:var(--card);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)">
         <span style="font-size:12px;color:var(--ink2);font-weight:600">Energy cost per km</span>
         <span style="font-size:24px;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums">₹{{ k.evCpk }}<span style="font-size:13px;font-weight:600;color:var(--ink2);white-space:nowrap"> vs ₹{{ k.diCpk }} diesel</span></span>
       </button>
-      <button onClick="{{ openMetric.save }}" style="border:0;font:inherit;text-align:left;cursor:pointer;min-width:0;background:var(--ev);color:var(--on-ev);border-radius:6px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)" style-active="transform:scale(.97)">
+      <button onClick="{{ openMetric.save }}" style="border:0;font:inherit;text-align:left;cursor:pointer;min-width:0;background:var(--ev);color:var(--on-ev);border-radius:6px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)">
         <span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;font-weight:600">Electric uses less energy</span><span style="font-size:24px;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums">{{ k.saving }}%<span style="font-size:13px;font-weight:600;white-space:nowrap"> · {{ k.ratio }}× better</span></span></span>
         <svg viewBox="0 0 100 40" preserveAspectRatio="none" style="width:64px;height:28px;overflow:visible"><path d="{{ saveSpark }}" style="fill:none;stroke:var(--on-ev);stroke-width:2.4;vector-effect:non-scaling-stroke;stroke-linecap:round"></path></svg>
       </button>
@@ -182,7 +182,7 @@ select option{background:var(--card);color:var(--ink)}
           <div style="position:relative;display:grid;grid-template-columns:{{ dirSeg.cols }};background:var(--seg);border-radius:6px;padding:3px;min-width:min(420px,100%)">
             <div style="position:absolute;top:3px;bottom:3px;left:calc(3px + (100% - 6px) * {{ dirSeg.f }});width:calc((100% - 6px) * {{ dirSeg.w }});background:var(--seg-on);border-radius:6px;box-shadow:0 2px 8px var(--shadow);transition:left .45s cubic-bezier(.34,1.45,.64,1)"></div>
             <sc-for list="{{ dirOpts }}" as="d" hint-placeholder-count="3">
-              <button onClick="{{ d.pick }}" title="{{ d.full }}" style="position:relative;z-index:1;border:0;background:transparent;font:inherit;font-size:12px;font-weight:600;color:{{ d.fg }};padding:7px 12px;cursor:pointer;border-radius:6px;white-space:nowrap" style-active="transform:scale(.93)">{{ d.label }}</button>
+              <button onClick="{{ d.pick }}" title="{{ d.full }}" style="position:relative;z-index:1;border:0;background:transparent;font:inherit;font-size:12px;font-weight:600;color:{{ d.fg }};padding:7px 12px;cursor:pointer;border-radius:6px;white-space:nowrap">{{ d.label }}</button>
             </sc-for>
           </div>
         </sc-if>
@@ -246,7 +246,7 @@ select option{background:var(--card);color:var(--ink)}
       <div style="position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--glass);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);box-shadow:0 0 0 .5px var(--line),0 8px 24px var(--shadow);border-radius:6px;padding:4px;width:min(560px,100%)">
         <div style="position:absolute;top:4px;bottom:4px;left:calc(4px + (100% - 8px) * {{ tabSeg.f }});width:calc((100% - 8px) / 4);background:var(--seg-on);border-radius:6px;box-shadow:0 3px 10px var(--shadow);transition:left .5s cubic-bezier(.34,1.45,.64,1)"></div>
         <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
-          <button onClick="{{ t.pick }}" style="position:relative;z-index:1;border:0;background:transparent;font:inherit;font-size:13px;font-weight:600;color:{{ t.fg }};padding:9px 6px;cursor:pointer;border-radius:6px;white-space:nowrap;transition:color .25s" style-active="transform:scale(.93)">{{ t.label }}</button>
+          <button onClick="{{ t.pick }}" style="position:relative;z-index:1;border:0;background:transparent;font:inherit;font-size:13px;font-weight:600;color:{{ t.fg }};padding:9px 6px;cursor:pointer;border-radius:6px;white-space:nowrap;transition:color .25s">{{ t.label }}</button>
         </sc-for>
       </div>
     </div>
@@ -286,11 +286,11 @@ select option{background:var(--card);color:var(--ink)}
         <div style="position:relative;display:grid;grid-template-columns:{{ lgSeg.cols }};background:var(--seg);border-radius:6px;padding:3px">
           <div style="position:absolute;top:3px;bottom:3px;left:calc(3px + (100% - 6px) * {{ lgSeg.f }});width:calc((100% - 6px) * {{ lgSeg.w }});background:var(--seg-on);border-radius:6px;box-shadow:0 2px 8px var(--shadow);transition:left .45s cubic-bezier(.34,1.45,.64,1)"></div>
           <sc-for list="{{ leagueOpts }}" as="o" hint-placeholder-count="4">
-            <button onClick="{{ o.pick }}" title="{{ o.full }}" style="position:relative;z-index:1;border:0;background:transparent;font:inherit;font-size:11px;font-weight:600;color:{{ o.fg }};padding:6px 4px;cursor:pointer;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" style-active="transform:scale(.93)">{{ o.label }}</button>
+            <button onClick="{{ o.pick }}" title="{{ o.full }}" style="position:relative;z-index:1;border:0;background:transparent;font:inherit;font-size:11px;font-weight:600;color:{{ o.fg }};padding:6px 4px;cursor:pointer;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ o.label }}</button>
           </sc-for>
         </div>
         <sc-for list="{{ league }}" as="l" hint-placeholder-count="3">
-          <div onClick="{{ l.pick }}" style="cursor:pointer;border-radius:6px;padding:12px 14px;background:{{ l.bg }};display:flex;flex-direction:column;gap:8px;transition:background .25s,transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s cubic-bezier(.2,.8,.2,1)" style-active="transform:scale(.98)">
+          <div onClick="{{ l.pick }}" style="cursor:pointer;border-radius:6px;padding:12px 14px;background:{{ l.bg }};display:flex;flex-direction:column;gap:8px;transition:background .25s,transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s cubic-bezier(.2,.8,.2,1)">
             <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;gap:8px"><span>{{ l.name }}</span><span style="color:var(--ev-ink)">−{{ l.saving }}%</span></div>
             <div style="display:flex;gap:8px;align-items:center;font-size:11px;color:var(--ink2)"><span style="width:62px">Electric {{ l.ev }}</span><div style="flex:1;height:6px;background:var(--line);border-radius:3px"><div style="height:100%;width:{{ l.ew }}%;background:var(--ev);border-radius:3px"></div></div></div>
             <div style="display:flex;gap:8px;align-items:center;font-size:11px;color:var(--ink2)"><span style="width:62px">Diesel {{ l.di }}</span><div style="flex:1;height:6px;background:var(--line);border-radius:3px"><div style="height:100%;width:{{ l.dw }}%;background:var(--di);border-radius:3px"></div></div></div>
@@ -373,7 +373,7 @@ select option{background:var(--card);color:var(--ink)}
       <section style="flex:1 1 300px;background:var(--card);border-radius:6px;padding:24px;display:flex;flex-direction:column;gap:6px;min-width:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)">
         <h2 style="margin:0 0 8px;font-size:20px;font-weight:700;letter-spacing:-.015em">Latest trips</h2>
         <sc-for list="{{ latest }}" as="t" hint-placeholder-count="6">
-          <button onClick="{{ t.open }}" style="border:0;background:transparent;font:inherit;color:var(--ink);text-align:left;cursor:pointer;display:flex;align-items:center;gap:12px;padding:8px;margin:0 -8px;border-radius:14px;transition:background .2s,transform .3s cubic-bezier(.2,.8,.2,1)" style-active="transform:scale(.98)">
+          <button onClick="{{ t.open }}" style="border:0;background:transparent;font:inherit;color:var(--ink);text-align:left;cursor:pointer;display:flex;align-items:center;gap:12px;padding:8px;margin:0 -8px;border-radius:14px;transition:background .2s,transform .3s cubic-bezier(.2,.8,.2,1)">
             <span style="width:4px;align-self:stretch;border-radius:2px;background:{{ t.bar }}"></span>
             <span style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.id }} · {{ t.dir }}</span><span style="font-size:11px;color:var(--ink2);margin-top:2px">{{ t.type }} · {{ t.when }}</span></span>
             <span style="font-size:11px;font-weight:700;padding:4px 9px;border-radius:6px;background:{{ t.chipBg }};color:{{ t.chipFg }};white-space:nowrap">{{ t.sec }}</span>
@@ -467,7 +467,7 @@ function smooth(pts){let d='M'+pts[0][0].toFixed(1)+','+pts[0][1].toFixed(1);for
 const linePath=(v,W,H,lo,hi)=>smooth(v.map((y,i)=>[i*W/(v.length-1),H-(Math.max(lo,Math.min(hi,y))-lo)/(hi-lo)*H]));
 
 class Component extends DCLogic {
-  state={cor:'All',p:1,tab:'energy',scrub:-1,theme:'auto',sheet:null,league:'All',hdrH:72};
+  state={cor:'All',p:1,tab:'energy',scrub:-1,theme:'light',sheet:null,league:'All',hdrH:72};
   hdrRef=React.createRef();
   measure=()=>{const el=this.hdrRef.current;if(!el)return;const hh=Math.round(el.getBoundingClientRect().height);if(hh!==this.state.hdrH)this.setState({hdrH:hh})};
   componentDidMount(){

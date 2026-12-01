@@ -34,3 +34,31 @@ header{position:relative!important;top:auto!important}header>div{min-width:0;max
 @media(max-width:600px){header>div{padding-left:16px!important;padding-right:16px!important}header>div>div{min-width:0;max-width:100%;flex:1 1 100%}header [title]{min-width:0;overflow-wrap:anywhere}header [title] span:first-child{flex:0 0 auto}main{min-width:0}}
 
 .qc-warning{border-inline-start:4px solid #c28229;background:var(--card2);color:var(--ink);padding:12px 16px;font-weight:600}
+@font-face{font-family:Inter;src:url("inter-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+html,body,main,header,.viz-root{font-family:Inter,system-ui,sans-serif!important;font-variant-numeric:tabular-nums}
+html[data-theme=light]{--bg:#f5f6f3!important;--ev:#126043!important;--ev-ink:#10563c!important;--ev-soft:#e8f1eb!important;--di:#46514e!important;--ink:#202925!important;--ink2:#54605a!important;--line:#d7ddd7!important;--card:#fff!important;--card2:#f4f6f3!important}
+header,[style*="backdrop-filter"]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+header{background:var(--card)!important}
+[style*="box-shadow"]{box-shadow:none!important}
+[style*="animation:"]{animation:none!important}
+nav[aria-label="Dashboard pages"]{align-items:center;gap:20px!important}
+.institute{margin-right:auto;color:var(--ink);font-weight:620;font-size:14px}.institute span{color:var(--n2);padding:0 8px}
+nav [aria-current=page]{border-bottom:2px solid var(--ev);padding:4px 0}
+#estimate,.corridors{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:24px!important}
+.intake{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:center}
+.intake h2,.corridors h2{font-weight:600;line-height:1.2;letter-spacing:-.035em;margin:0;color:var(--ink)}.intake h2{font-size:32px}.corridors h2{font-size:24px}
+.intake p,.section-head p,.report-menu p,.drop-field small{color:var(--ink2);font-size:14px;line-height:1.55}.intake p{max-width:48ch;margin:12px 0}
+.text-action,.section-head a{background:none;border:0;padding:4px 0;color:var(--ev-ink);text-underline-offset:4px;text-decoration:underline;font:inherit;font-size:14px;cursor:pointer}
+.drop-field{position:relative;cursor:pointer;display:grid;justify-items:center;gap:8px;padding:24px;border:1px dashed;border-radius:8px;background:var(--card2);text-align:center}
+.drop-field input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.drop-field:focus-within{outline:2px solid var(--ev);outline-offset:4px}
+.upload-action,.report-menu summary{cursor:pointer;background:var(--ev);color:var(--on-ev);font-size:14px;font-weight:600;border-radius:4px;padding:8px 16px;width:fit-content}.upload-action{margin-top:4px}
+.report-menu{margin:0 0 12px}.report-menu button{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:4px;padding:8px 16px;cursor:pointer}
+.processing progress{accent-color:var(--ev)}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap}.section-head p{margin:8px 0 16px}
+.scroll-table{overflow:auto}.corr-row{display:grid;grid-template-columns:minmax(208px,2.3fr) repeat(6,minmax(96px,1fr));min-width:900px;align-items:center;border-bottom:1px solid var(--line);gap:12px;padding:12px 8px;text-align:right;font-size:13px}.corr-row>:first-child{text-align:left}.corr-row strong{font-weight:550}.corr-row.labels{color:var(--ink2);background:var(--card2);font-size:12px;font-weight:600}.corr-row:hover{background:var(--card2)}
+@media(max-width:720px){.intake{grid-template-columns:1fr;gap:16px}#estimate,.corridors{padding:16px!important}.institute{flex-basis:100%}nav[aria-label="Dashboard pages"]{gap:12px!important}}
+.duration-plot{margin:0;background:var(--card);padding:20px;border:1px solid var(--line);border-radius:8px}
+.duration-plot figcaption{font-weight:600;margin-bottom:16px}.duration-plot small,.duration-plot p{font-weight:400;color:var(--ink2);font-size:13px}.duration-plot small{margin-left:8px}
+.duration-row{display:grid;grid-template-columns:168px minmax(48px,1fr) 64px;gap:16px;align-items:center;font-size:13px;margin:12px 0}.duration-row strong{text-align:right}.duration-track{background:var(--card2);border-left:1px solid var(--line)}.duration-track i{display:block;height:12px;border-radius:0 2px 2px 0}.duration-plot p{margin:16px 0 0}
+@media(max-width:600px){.duration-row{grid-template-columns:minmax(0,1fr) auto;gap:4px}.duration-track{grid-row:2;grid-column:1/-1}.duration-plot{padding:12px}}
