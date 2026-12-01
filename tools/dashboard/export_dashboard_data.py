@@ -317,7 +317,7 @@ def js_benchmark(df: pd.DataFrame, hyb: dict, old: dict) -> dict:
 
 
 def unseen_dl(df: pd.DataFrame, modelling: Path) -> dict | None:
-    """Pairs the saved DL model was never trained on = an honest hold-out test."""
+    """Compare current targets absent from the saved results. Membership is unverified."""
     p = modelling / "Results" / "COMBINED" / "DL" / "Full_Model" / "Full_DL_LOPO_OOS_Predictions.xlsx"
     if not p.exists() or "pred_dl_now" not in df:
         return None

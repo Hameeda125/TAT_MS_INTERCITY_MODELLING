@@ -21,8 +21,13 @@ for (const scope of ['STRICT', 'NONSTRICT', 'COMBINED']) {
   assert.ok(Number.isFinite(r.ev.tat) && r.ev.tat > 0);
   assert.ok(Math.abs(Object.values(r.ev.t).reduce((a,b)=>a+b,0)-r.ev.tat) < 1e-7);
   assert.equal(r.ev.trainingRows, global.TAT_BUNDLE.dl.scopes[scope].rows);
+  const expected = T.energy('EV', r.ev.t, r.ev.d, r.route?.netElev || 0, r.energyParameters);
+  assert.equal(r.eEv.kWh, expected.kWh);
+  assert.ok(Math.abs(r.eEv.perKm * r.ev.dist - r.eEv.kWh) < 1e-7);
+  assert.equal(r.ev.tat, r.ev.tatBeforeCharging + r.charging.minutes);
   console.log(scope, 'GPS prediction:', r.ev.tat.toFixed(3), 'minutes; model:', r.ev.status);
 }
+assert.throws(() => T.estimateRows(sample.rows, {}, {chargerKW: 0}), /Invalid charging specification/);
 assert.throws(() => T.estimateRows([], {}), /too few/);
 for (const name of ['index.html','estimator.html','energy.html','checks.html']) {
   const html = fs.readFileSync(path.join(site,name),'utf8');

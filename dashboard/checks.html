@@ -79,7 +79,7 @@ a{color:var(--series-1)}
 </head>
 <body>
 <div class="viz-root"><div class="wrap">
-  <p class="small"><a href="index.html">← All pages</a> · <a href="estimator.html">EV TAT Estimator</a> · <a href="energy.html">Energy Dashboard</a></p>
+  <p class="small"><a href="study.html">Study overview</a> · <a href="estimator.html">EV TAT Estimator</a> · <a href="energy.html">Recorded trips</a></p>
   <h1>Model health</h1>
   <p class="sub">How accurate each way of estimating electric-bus TAT is on today's data, whether the saved models are up to date, and data-quality checks. Regenerated from the GitHub repositories on every push.</p>
   <p class="small" id="prov"></p>
@@ -188,7 +188,7 @@ function render(){
 function renderBench(){
   const rows=D.benchmark.rows.filter(r=>r.scope===scope).map(r=>({name:r.model,rmse:r.rmse_min,mae:r.mae_min,n:r.n,note:'leave-one-EV-trip-out, current data'}));
   D.saved_model_performance.filter(r=>r.scope===scope&&r.model.startsWith('Full DL')).forEach(r=>{rows.push({name:'Deep learning, as saved by Hameeda',rmse:r.rmse_min,mae:r.mae_min,n:r.n,note:`pair-LOPO as saved (same EV recording can sit in train and test); ICE identity on the same ${r.n_matched_to_current_data} pairs = ${f1(r.identity_rmse_same_rows)} min`})});
-  const U=D.dl_unseen_pairs; if(U&&U.n&&scope==='COMBINED'){rows.push({name:`Deep learning on ${U.n} pairs it never saw`,rmse:U.dl.rmse,mae:U.dl.mae,n:U.n,note:`hold-out test: on the same ${U.n} pairs the hybrid benchmark scores ${f1(U.hybrid.rmse)} min and EV = ICE scores ${f1(U.identity.rmse)} min`})}
+  const U=D.dl_unseen_pairs; if(U&&U.n&&scope==='COMBINED'){rows.push({name:`Deep learning on ${U.n} pairs with unmatched target times`,rmse:U.dl.rmse,mae:U.dl.mae,n:U.n,note:`Exploratory comparison. Matching by rounded target time cannot verify training membership. On the same ${U.n} pairs the hybrid benchmark scores ${f1(U.hybrid.rmse)} min and EV = ICE scores ${f1(U.identity.rmse)} min`})}
   const ml=D.saved_model_performance.filter(r=>r.scope===scope&&r.model.startsWith('ML Direct')&&!/Baseline/.test(r.model)).sort((a,b)=>a.rmse_min-b.rmse_min)[0];
   if(ml)rows.push({name:'Best saved ML ('+ml.model.replace('ML Direct: ','')+')',rmse:ml.rmse_min,mae:ml.mae_min,n:ml.n,note:'pair-LOPO as saved, older data'});
   rows.sort((a,b)=>a.rmse-b.rmse);

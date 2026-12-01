@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="study.css">
 </head>
 <body>
-<nav aria-label="Dashboard pages" style="padding:12px 24px;font:14px system-ui;display:flex;gap:20px;background:#173d2c"><a style="color:white" href="index.html">Home</a><a style="color:white" href="estimator.html">Estimator</a><a style="color:white" href="energy.html">Energy</a><a style="color:white" href="checks.html">Model health</a></nav>
+<nav aria-label="Dashboard pages" style="padding:12px 24px;font:14px system-ui;display:flex;gap:20px;background:#173d2c"><a style="color:white" href="study.html">Study overview</a><a style="color:white" href="estimator.html">Trip dashboard</a><a style="color:white" href="energy.html">Recorded trips</a><a style="color:white" href="checks.html">Model health</a></nav>
 <div id="scenario-panel"></div>
 <x-dc>
 <helmet>
@@ -147,8 +147,8 @@ select option{background:var(--card);color:var(--ink)}
         <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:stretch">
           <div style="flex:1.1 1 380px;min-width:0;display:flex;flex-direction:column;gap:16px;justify-content:center;padding:8px 4px">
             <span style="align-self:flex-start;display:flex;align-items:center;gap:8px;background:var(--ev-soft);color:var(--ev-ink);border-radius:6px;padding:6px 12px 6px 8px;font-size:12px;font-weight:700"><span style="width:8px;height:8px;border-radius:50%;background:var(--di)"></span>Diesel<span style="opacity:.6">→</span><span style="width:8px;height:8px;border-radius:50%;background:var(--ev)"></span>Electric</span>
-            <h2 style="margin:0;font-family:'Segoe UI',system-ui,sans-serif;font-size:clamp(30px,4vw,46px);font-weight:600;letter-spacing:-.035em;line-height:1.02;text-wrap:balance">Estimate an electric bus trip</h2>
-            <div style="font-size:15px;color:var(--ink2);line-height:1.5;text-wrap:pretty;max-width:520px">Upload a diesel GPS log to compare measured journey time with an electric-bus estimate. Review the assumptions before exporting a report.</div>
+            <h2 style="margin:0;font-family:'Segoe UI',system-ui,sans-serif;font-size:clamp(30px,4vw,46px);font-weight:600;letter-spacing:-.035em;line-height:1.02;text-wrap:balance">Estimate electric trip time and energy</h2>
+            <div style="font-size:15px;color:var(--ink2);line-height:1.5;text-wrap:pretty;max-width:520px">Choose a diesel GPS log to predict electric journey time, then calculate energy and cost from the predicted driving phases.</div>
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
               <label style="display:flex;align-items:center;gap:10px;background:var(--ev);color:var(--on-ev);border-radius:6px;padding:7px 20px 7px 7px;cursor:pointer;font-size:14px;font-weight:700;white-space:nowrap;box-shadow:0 8px 22px -8px var(--ev);transition:transform .3s cubic-bezier(.34,1.45,.64,1),box-shadow .3s" style-active="transform:scale(.96)">
                 Choose diesel GPS file
@@ -252,6 +252,7 @@ select option{background:var(--card);color:var(--ink)}
       </sc-if>
 
       <sc-if value="{{ est.has }}" hint-placeholder-val="{{ false }}">
+        <sc-if value="{{ es.warning }}" hint-placeholder-val="{{ false }}"><div class="qc-warning" role="status">{{ es.warning }}</div></sc-if>
         <section class="report-actions" aria-label="Trip report">
           <div><strong>Trip report</strong><p>{{ es.exportNote }}</p></div>
           <button disabled="{{ es.exportDisabled }}" onClick="{{ es.exportPdf }}">Download PDF</button>
@@ -271,7 +272,7 @@ select option{background:var(--card);color:var(--ink)}
           <div style="animation:appleIn .9s cubic-bezier(.16,1,.3,1) .12s both;position:relative;overflow:hidden;background:var(--card2);border-radius:6px;padding:18px 22px 22px;display:flex;flex-direction:column;gap:16px;min-width:0;box-shadow:inset 0 0 0 1px var(--line)">
             <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
               <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
-                <span style="font-size:12px;font-weight:700;color:var(--ev-ink);text-transform:none;letter-spacing:.08em">Journey time comparison</span>
+                <span style="font-size:12px;font-weight:700;color:var(--ev-ink);text-transform:none;letter-spacing:.08em">Predicted electric turnaround time</span>
                 <span style="font-family:'Segoe UI',system-ui,sans-serif;font-size:clamp(22px,2.8vw,30px);font-weight:600;letter-spacing:-.03em;line-height:1.05;text-wrap:balance">{{ es.wHead }}</span>
                 <span style="font-size:13px;color:var(--ink2);text-wrap:pretty">{{ es.wSub }}</span>
               </div>
@@ -567,7 +568,7 @@ class Component extends DCLogic {
       stage:(()=>{const b=ok.length?null:items.find(x=>x.busy&&!x.r);if(!b)return{on:false};const STEPS=['Reading GPS points','Cleaning and segmenting the trip','Classifying driving phases','Predicting the electric trip','Working out energy and charging'];
         const el=Date.now()-(b.t0||Date.now()),f=Math.min(.97,el/2600),cur=Math.min(STEPS.length-1,Math.floor(f*STEPS.length));
         return{on:true,title:'Analysing your trip',name:b.name,pct:Math.round(f*100)+'%',steps:STEPS.map((label,i)=>{const done=i<cur,on=i===cur;return{label,mark:done?'✓':on?'':'',fw:on?700:500,fg:on||done?'var(--ink)':'var(--ink2)',op:i>cur?.45:1,dotBg:done?'var(--ev)':on?'var(--ev-soft)':'var(--seg)',dotFg:'var(--on-ev)',ring:on?'0 0 0 2px var(--ev)':'none'}})}})(),
-      totals:ok.length>1?(()=>{const n=ok.length,si=ok.reduce((s,x)=>s+x.r.ice.tat,0),se=ok.reduce((s,x)=>s+x.r.ev.tat,0),km=ok.reduce((s,x)=>s+x.r.ice.dist,0),ee=ok.reduce((s,x)=>s+x.r.eEv.kWh,0),ed=ok.reduce((s,x)=>s+x.r.eIce.kWh,0);return n+' trips · '+Math.round(km)+' km · avg diesel '+fmt(si/n)+' · avg electric '+fmt(se/n)+' · energy '+(ee/km).toFixed(2)+' vs '+(ed/km).toFixed(2)+' kWh/km'})():'',
+      totals:ok.length>1?(()=>{const n=ok.length,si=ok.reduce((s,x)=>s+x.r.ice.tat,0),se=ok.reduce((s,x)=>s+x.r.ev.tat,0),km=ok.reduce((s,x)=>s+x.r.ice.dist,0),electricKm=ok.reduce((s,x)=>s+x.r.ev.dist,0),ee=ok.reduce((s,x)=>s+x.r.eEv.kWh,0),ed=ok.reduce((s,x)=>s+x.r.eIce.kWh,0);return n+' trips · '+Math.round(km)+' km · avg diesel '+fmt(si/n)+' · avg electric '+fmt(se/n)+' · energy '+(electricKm>0?(ee/electricKm).toFixed(2):'—')+' vs '+(km>0?(ed/km).toFixed(2):'—')+' kWh/km'})():'',
       rows:ok.map(it=>{const r=it.r,d=r.ev.tat-r.ice.tat,nd=(r.ev.tatBeforeCharging??(r.ev.tat-(r.ev.t.CHARGING||0)))-r.ice.tat;return{title:tripTitle(r),sub2:it.name,ndiff:signed(nd),nc:nd<0?'var(--ev-ink)':'var(--ink)',eEv:Number.isFinite(r.eEv.perKm)?r.eEv.perKm.toFixed(2):'–',eIce:Number.isFinite(r.eIce.perKm)?r.eIce.perKm.toFixed(2):'–',name:it.name,route:r.route?r.route.direction:'Route not recognised',ice:fmt(r.ice.tat),ev:fmt(r.ev.tat),diff:signed(d),dc:d<0?'var(--ev-ink)':'var(--ink)',dot:d<0?'var(--ev)':'var(--di)',bg:it.id===selId?'var(--ev-soft)':'transparent',pick:()=>this.setState({estSel:it.id})}})};
     const it=ok.find(x=>x.id===selId);
     let es={o:{dep:'',arr:'',route:'',chg:''},groups:[],yTicks:[],xTicks:[],stops:[],routeOpts:[],spdPath:''};
@@ -660,7 +661,7 @@ class Component extends DCLogic {
       const enHint=D.kWh?'Drivetrain losses make the difference: diesel loses '+f2(pD-(D.wheel||0))+' kWh as heat on this trip, electric '+f2(pE-(E.wheel||0))+'.'+(E.regen?' Braking puts '+f2(E.regen)+' kWh back into the battery.':''):'';
       es={
         exportDisabled:!!(it.busy||it.err),
-        exportNote:it.busy?'Recalculating with the applied assumptions…':it.err?'Resolve the input error before exporting.':'Reports contain this trip, applied assumptions, model version and warnings.',
+        warning:r.warning, exportNote:it.busy?'Recalculating with the applied assumptions…':it.err?'Resolve the input error before exporting.':'Reports contain this trip, applied assumptions, model version and warnings.',
         exportPdf:()=>{if(!it.busy&&!it.err){try{TATReports.download(it.r,'pdf')}catch(e){this.pushErr('PDF report',e.message)}}},
         exportExcel:()=>{if(!it.busy&&!it.err){try{TATReports.download(it.r,'xlsx')}catch(e){this.pushErr('Excel report',e.message)}}},
         tabs:ET.map(([id,label])=>({label,pick:()=>this.setState({etab:id}),fg:id===etab?'var(--ink)':'var(--ink2)'})),tabSeg:sgm(2,ET.findIndex(x=>x[0]===etab)),
@@ -743,7 +744,7 @@ class Component extends DCLogic {
         modelLine:'Route: '+(r.route?r.route.direction:'not recognised')+' · Model: '+String(r.model||'').replace(/Hameeda\s*/i,'')+' · median absolute error '+Math.round(r.ev.accuracy.medAE)+' min'+(r.warning?' · ⚠ '+r.warning:'')+(r.comparison?' · '+(r.comparison.method==='FULL_DL'?'comparison, deep-learning model':'benchmark, ratio method')+': '+fmt(r.comparison.tat)+(r.comparison.outOfRange?' (outside the physical range — ignore)':r.comparison.status==='STALE'?' (trained on older data)':''):''),
         scopes:['COMBINED','NONSTRICT','STRICT'].map(sc=>{const a=r.all[sc],cur=sc===r.scope;return{name:sc==='COMBINED'?'Combined':sc==='STRICT'?'Strict':'Non-strict',desc:sc==='COMBINED'?'all pairs':sc==='STRICT'?'same-day pairs':'different-day pairs',tat:fmt(a.tat),rows:a.trainingRows+' pairs',err:'±'+Math.round(a.accuracy.medAE)+' min',bg:cur?'var(--ev-soft)':'transparent',dot:cur?'var(--ev)':'var(--n2)',pick:()=>this.setOpt(it.id,'scope',sc)}}),
         specs:[{label:'Battery',value:r.specs.batteryKWh+' kWh'},{label:'Energy use',value:r.specs.kWhPerKm+' kWh/km'},{label:'Charging efficiency',value:String(r.specs.chargingEff)},{label:'Charger power',value:r.specs.chargerKW+' kW'}],
-        chgRule:'Charging rule (charging_time.py): depart at 90% charge, recharge on route below 20% up to 80%. This trip needs '+Math.round(r.charging.tripEnergyKWh)+' kWh; range on departure ≈ '+Math.round(r.charging.initialRangeKm)+' km'+(r.charging.minutes>0?' → '+r.charging.stops+' stop'+(r.charging.stops===1?'':'s')+', '+fmt(r.charging.minutes)+'.':' → no charging needed.'),
+        chgRule:'Charging rule (charging_time.py): depart at 90% charge, recharge on route below 20% up to 80%. At the assumed consumption rate this trip needs '+Math.round(r.charging.tripEnergyKWh)+' kWh; range on departure ≈ '+Math.round(r.charging.initialRangeKm)+' km'+(r.charging.minutes>0?' → '+r.charging.stops+' stop'+(r.charging.stops===1?'':'s')+', '+fmt(r.charging.minutes)+'.':' → no charging needed.'),
         spRef:this.spRef,
         spMove:e=>{const el=this.spRef.current;if(!el||!c.pts.length)return;const rc=el.getBoundingClientRect(),f=Math.max(0,Math.min(1,(e.clientX-rc.left)/rc.width));let lo=0,hi=c.pts.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(c.pts[m].f<f)lo=m;else hi=m}const i=Math.abs(c.pts[lo].f-f)<Math.abs(c.pts[hi].f-f)?lo:hi;if(i!==this.state.hovI)this.setState({hovI:i})},
         spLeave:()=>this.setState({hovI:null}),

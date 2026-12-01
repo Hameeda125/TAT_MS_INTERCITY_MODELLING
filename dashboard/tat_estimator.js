@@ -654,6 +654,11 @@
 
     var specs = Object.assign({}, DEFAULT_SPECS, fileSpecs || {}, o.specs || {});
     var specsSource = o.specs ? "entered" : fileSpecs ? "from the file's spec sheet" : "default (charging_time.py reference bus)";
+    for (var key of ["batteryKWh", "kWhPerKm", "chargerKW", "chargingEff"]) {
+      if (!Number.isFinite(specs[key]) || specs[key] <= 0 || (key === "chargingEff" && specs[key] > 1)) {
+        throw new Error("Invalid charging specification: " + key + ". Check the vehicle specifications.");
+      }
+    }
     var ch = charging(ice.dist, specs);
 
     var hy = {}, dl = {};
@@ -676,7 +681,7 @@
       eIce: T.energy("Diesel", ice.t, ice.d, netElev, energyParameters), eEv: T.energy("EV", ev.t, ev.d, netElev, energyParameters),
       energyParameters: energyParameters, scenario: o.scenario || "Project defaults",
       method: ev.method,
-      warning: ev.outOfRange ? "This diesel trip is unlike the trips the model was trained on (predicted electric distance " + Math.round(ev.dist) + " km vs " + Math.round(ice.dist) + " km diesel) — treat the estimate with caution." : "",
+      warning: ev.outOfRange ? "Check this estimate: predicted electric distance is " + Math.round(ev.dist) + " km vs " + Math.round(ice.dist) + " km measured diesel. Electric TAT, energy and cost depend on these predicted phases and may be unreliable." : "",
       model: (ev.method === "HYBRID" ? "Calibrated hybrid (" + scope + ", " + ev.trainingRows + " pairs)"
         : "FULL_DL deep-learning model (" + scope + ", " + ev.trainingRows + " training pairs)"),
       comparison: other[scope] || null };
