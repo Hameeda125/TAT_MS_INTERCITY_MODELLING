@@ -668,9 +668,13 @@
     var band = isFinite(a.relP10) ? { lo: ev.tat * (1 + a.relP10), hi: ev.tat * (1 + a.relP90) }
       : { lo: ev.tat - (a.medAE || 0), hi: ev.tat + (a.medAE || 0) };
     var netElev = route ? route.netElev : 0;
+    var energyParameters = Object.assign({}, T.ENERGY_DEFAULTS, o.energy || {});
+    energyParameters.EV = Object.assign({}, T.ENERGY_DEFAULTS.EV, (o.energy || {}).EV);
+    energyParameters.Diesel = Object.assign({}, T.ENERGY_DEFAULTS.Diesel, (o.energy || {}).Diesel);
     var res = { route: route, match: match, window: win, audit: c.audit, cleaned: c.rows, seg: seg, ice: ice, iceInputs: inputs,
       ev: ev, all: primary, scope: scope, charging: ch, specs: specs, specsSource: specsSource, band: band,
-      eIce: T.energy("Diesel", ice.t, ice.d, netElev), eEv: T.energy("EV", ev.t, ev.d, netElev),
+      eIce: T.energy("Diesel", ice.t, ice.d, netElev, energyParameters), eEv: T.energy("EV", ev.t, ev.d, netElev, energyParameters),
+      energyParameters: energyParameters, scenario: o.scenario || "Project defaults",
       method: ev.method,
       warning: ev.outOfRange ? "This diesel trip is unlike the trips the model was trained on (predicted electric distance " + Math.round(ev.dist) + " km vs " + Math.round(ice.dist) + " km diesel) — treat the estimate with caution." : "",
       model: (ev.method === "HYBRID" ? "Calibrated hybrid (" + scope + ", " + ev.trainingRows + " pairs)"

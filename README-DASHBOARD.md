@@ -40,3 +40,12 @@ Open http://127.0.0.1:8765 . The workflow performs the same build/test sequence.
 `config/dashboard_config.json` selects FULL_DL or the explicitly labelled HYBRID benchmark. The historical `retrain_on_github` setting is not used by this workflow.
 
 SheetJS is pinned to the official 0.20.3 distribution and copied into the site at build time. React/Babel and fonts are loaded by the retained design runtime from their existing CDNs.
+
+
+## Operating scenarios and reports
+
+Open **Operating assumptions** on Estimator or Energy, edit the fields, then choose **Apply assumptions**. The settings are saved only in this browser and shared between these pages. **Reset to project defaults** restores the reference calculations. An estimator upload can provide its own vehicle spec sheet until custom settings are applied.
+
+Tariffs affect cost; passenger load, kerb masses and ambient temperature affect energy. Battery capacity, consumption, charger power and charging efficiency affect estimated charging. The original recorded trip times are preserved on the Energy page. These controls do not retrain the neural network or change its noncharging phase predictions.
+
+After estimating a trip, choose **Download PDF** or **Download Excel**. Reports capture the selected trip, numeric results, phase breakdown, applied assumptions, source/model versions, saved validation metrics and warnings. Exports are generated locally; GPS files are not sent to a server. A report is a fixed snapshot, not a live workbook. Select another trip to export its report.

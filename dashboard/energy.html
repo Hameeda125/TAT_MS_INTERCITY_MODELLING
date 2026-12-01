@@ -4,15 +4,20 @@
 <meta charset="utf-8">
 <title>TAT Energy Dashboard</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="data/model_bundle.js"></script>
+<script src="tat_estimator.js"></script>
+<script src="scenario.js"></script>
 <script src="./support.js"></script>
 <script defer src="live-update.js"></script>
+<link rel="stylesheet" href="study.css">
 </head>
 <body>
 <nav aria-label="Dashboard pages" style="padding:12px 24px;font:14px system-ui;display:flex;gap:20px;background:#173d2c"><a style="color:white" href="index.html">Home</a><a style="color:white" href="estimator.html">Estimator</a><a style="color:white" href="energy.html">Energy</a><a style="color:white" href="checks.html">Model health</a></nav>
+<div id="scenario-panel"></div>
 <x-dc>
 <helmet>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+
+
 <script src="data/trips.js"></script>
 <script src="./image-slot.js"></script>
 <script src="./excel-loader.js"></script>
@@ -27,23 +32,23 @@ select option{background:var(--card);color:var(--ink)}
 @keyframes shimmer{0%{background-position:-450px 0}100%{background-position:450px 0}}
 </style>
 </helmet>
-<sc-if value="{{ dragging }}" hint-placeholder-val="{{ false }}"><div style="position:fixed;inset:12px;z-index:120;border:2px dashed var(--ev);border-radius:32px;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:grid;place-items:center;pointer-events:none"><div style="font-size:24px;font-weight:700;color:var(--ev-ink);letter-spacing:-.02em">Drop the TAT workbook to update</div></div></sc-if>
+<sc-if value="{{ dragging }}" hint-placeholder-val="{{ false }}"><div style="position:fixed;inset:12px;z-index:120;border:2px dashed var(--ev);border-radius:6px;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:grid;place-items:center;pointer-events:none"><div style="font-size:24px;font-weight:700;color:var(--ev-ink);letter-spacing:-.02em">Drop the TAT workbook to update</div></div></sc-if>
 
 <div onClick="{{ closeSheet }}" style="position:fixed;inset:0;z-index:100;background:rgba(8,12,10,.34);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:{{ sheet.op }};pointer-events:{{ sheet.pe }};transition:opacity .35s ease;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box">
-  <div onClick="{{ stop }}" style="width:min(780px,100%);max-height:calc(100vh - 48px);overflow:auto;background:var(--card);border-radius:30px;box-shadow:0 40px 120px rgba(0,0,0,.32);padding:28px;box-sizing:border-box;transform:{{ sheet.tf }};transition:transform .55s cubic-bezier(.32,1.25,.5,1);display:flex;flex-direction:column;gap:22px">
+  <div onClick="{{ stop }}" style="width:min(780px,100%);max-height:calc(100vh - 48px);overflow:auto;background:var(--card);border-radius:6px;box-shadow:0 40px 120px rgba(0,0,0,.32);padding:28px;box-sizing:border-box;transform:{{ sheet.tf }};transition:transform .55s cubic-bezier(.32,1.25,.5,1);display:flex;flex-direction:column;gap:22px">
     <div style="display:flex;align-items:flex-start;gap:14px">
       <span style="width:6px;align-self:stretch;border-radius:3px;background:{{ sheet.accent }}"></span>
       <div style="flex:1;min-width:0">
-        <div style="font-size:12px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em">{{ sheet.kicker }}</div>
+        <div style="font-size:12px;font-weight:600;color:var(--ink2);text-transform:none;letter-spacing:.06em">{{ sheet.kicker }}</div>
         <div style="font-size:28px;font-weight:700;letter-spacing:-.025em;margin-top:4px;text-wrap:balance">{{ sheet.title }}</div>
         <div style="font-size:13px;color:var(--ink2);margin-top:4px">{{ sheet.sub }}</div>
       </div>
-      <button onClick="{{ closeSheet }}" style="border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:600;background:var(--seg);color:var(--ink);padding:9px 16px;border-radius:999px" style-active="transform:scale(.94)">Done</button>
+      <button onClick="{{ closeSheet }}" style="border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:600;background:var(--seg);color:var(--ink);padding:9px 16px;border-radius:6px" style-active="transform:scale(.94)">Done</button>
     </div>
     <sc-if value="{{ sheet.isTrip }}" hint-placeholder-val="{{ false }}">
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">
         <sc-for list="{{ tS.stats }}" as="s" hint-placeholder-count="8">
-          <div title="{{ s.tip }}" style="background:var(--card2);border-radius:16px;padding:12px 14px"><div style="font-size:12px;color:var(--ink2)">{{ s.label }}</div><div style="font-size:20px;font-weight:700;letter-spacing:-.015em;margin-top:3px;font-variant-numeric:tabular-nums">{{ s.value }}</div></div>
+          <div title="{{ s.tip }}" style="background:var(--card2);border-radius:6px;padding:12px 14px"><div style="font-size:12px;color:var(--ink2)">{{ s.label }}</div><div style="font-size:20px;font-weight:700;letter-spacing:-.015em;margin-top:3px;font-variant-numeric:tabular-nums">{{ s.value }}</div></div>
         </sc-for>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px">
@@ -62,7 +67,7 @@ select option{background:var(--card);color:var(--ink)}
         </sc-for>
       </div>
       <sc-if value="{{ tS.hasMate }}" hint-placeholder-val="{{ false }}">
-        <div style="background:var(--card2);border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:10px">
+        <div style="background:var(--card2);border-radius:6px;padding:16px 18px;display:flex;flex-direction:column;gap:10px">
           <div style="font-size:15px;font-weight:700">Head to head with its pair</div>
           <div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:8px 12px;font-size:13px;align-items:baseline">
             <span></span><b style="color:var(--ev-ink)">{{ tS.evHead }}</b><b>{{ tS.diHead }}</b>
@@ -74,15 +79,15 @@ select option{background:var(--card);color:var(--ink)}
         </div>
       </sc-if>
       <div style="display:flex;justify-content:space-between;gap:10px">
-        <button onClick="{{ tS.prev }}" disabled="{{ tS.noPrev }}" style="border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:600;background:var(--seg);color:var(--ink);padding:10px 16px;border-radius:999px;opacity:{{ tS.prevOp }}" style-active="transform:scale(.95)">‹ Previous trip</button>
+        <button onClick="{{ tS.prev }}" disabled="{{ tS.noPrev }}" style="border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:600;background:var(--seg);color:var(--ink);padding:10px 16px;border-radius:6px;opacity:{{ tS.prevOp }}" style-active="transform:scale(.95)">‹ Previous trip</button>
         <span style="font-size:12px;color:var(--ink2);align-self:center">← → keys work too</span>
-        <button onClick="{{ tS.next }}" disabled="{{ tS.noNext }}" style="border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:600;background:var(--seg);color:var(--ink);padding:10px 16px;border-radius:999px;opacity:{{ tS.nextOp }}" style-active="transform:scale(.95)">Next trip ›</button>
+        <button onClick="{{ tS.next }}" disabled="{{ tS.noNext }}" style="border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:600;background:var(--seg);color:var(--ink);padding:10px 16px;border-radius:6px;opacity:{{ tS.nextOp }}" style-active="transform:scale(.95)">Next trip ›</button>
       </div>
     </sc-if>
     <sc-if value="{{ sheet.isMetric }}" hint-placeholder-val="{{ false }}">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-        <div style="background:var(--ev-soft);border-radius:20px;padding:16px 18px"><div style="font-size:12px;color:var(--ev-ink);font-weight:600">{{ mS.aLabel }}</div><div style="font-size:36px;font-weight:700;letter-spacing:-.03em;color:var(--ev-ink);font-variant-numeric:tabular-nums">{{ mS.aVal }}</div></div>
-        <div style="background:var(--card2);border-radius:20px;padding:16px 18px"><div style="font-size:12px;color:var(--ink2);font-weight:600">{{ mS.bLabel }}</div><div style="font-size:36px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums">{{ mS.bVal }}</div></div>
+        <div style="background:var(--ev-soft);border-radius:6px;padding:16px 18px"><div style="font-size:12px;color:var(--ev-ink);font-weight:600">{{ mS.aLabel }}</div><div style="font-size:36px;font-weight:700;letter-spacing:-.03em;color:var(--ev-ink);font-variant-numeric:tabular-nums">{{ mS.aVal }}</div></div>
+        <div style="background:var(--card2);border-radius:6px;padding:16px 18px"><div style="font-size:12px;color:var(--ink2);font-weight:600">{{ mS.bLabel }}</div><div style="font-size:36px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums">{{ mS.bVal }}</div></div>
       </div>
       <p style="margin:0;font-size:15px;line-height:1.5;text-wrap:pretty">{{ mS.explain }}</p>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px"><span style="color:var(--ink2)">How it's worked out</span><span style="background:var(--card2);border-radius:10px;padding:6px 10px;font-weight:600">{{ mS.formula }}</span></div>
@@ -105,26 +110,26 @@ select option{background:var(--card);color:var(--ink)}
     <div style="max-width:1400px;margin:0 auto;padding:12px 28px;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center">
       <div style="display:flex;align-items:center;gap:12px;flex:1 1 300px;min-width:0">
         <div style="width:46px;height:46px;flex:0 0 auto;background:#fff;border-radius:50%;padding:3px;box-sizing:border-box;box-shadow:0 0 0 .5px var(--line)"><image-slot id="iitm-logo" shape="circle" fit="contain" placeholder="IITM logo" style="width:40px;height:40px"></image-slot></div>
-        <h1 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:27px;font-weight:800;letter-spacing:-.035em;line-height:1;display:flex;flex-wrap:wrap;gap:0 8px"><span>TAT Energy</span><span style="font-weight:500;color:var(--ev)">Dashboard</span></h1>
+        <h1 style="margin:0;font-family:'Segoe UI',system-ui,sans-serif;font-size:27px;font-weight:600;letter-spacing:-.035em;line-height:1;display:flex;flex-wrap:wrap;gap:0 8px"><span>TAT Energy</span><span style="font-weight:500;color:var(--ev)">Dashboard</span></h1>
       </div>
-      <div style="position:relative;display:grid;grid-template-columns:{{ corSeg.cols }};background:var(--seg);border-radius:999px;padding:3px;flex:0 1 470px;min-width:0">
-        <div style="position:absolute;top:3px;bottom:3px;left:calc(3px + (100% - 6px) * {{ corSeg.f }});width:calc((100% - 6px) * {{ corSeg.w }});background:var(--seg-on);border-radius:999px;box-shadow:0 3px 10px var(--shadow);transition:left .5s cubic-bezier(.34,1.45,.64,1)"></div>
+      <div style="position:relative;display:grid;grid-template-columns:{{ corSeg.cols }};background:var(--seg);border-radius:6px;padding:3px;flex:0 1 470px;min-width:0">
+        <div style="position:absolute;top:3px;bottom:3px;left:calc(3px + (100% - 6px) * {{ corSeg.f }});width:calc((100% - 6px) * {{ corSeg.w }});background:var(--seg-on);border-radius:6px;box-shadow:0 3px 10px var(--shadow);transition:left .5s cubic-bezier(.34,1.45,.64,1)"></div>
         <sc-for list="{{ corridors }}" as="c" hint-placeholder-count="4">
-          <button onClick="{{ c.pick }}" title="{{ c.full }}" style="position:relative;z-index:1;border:0;background:transparent;font:inherit;font-size:13px;font-weight:600;color:{{ c.fg }};padding:8px 10px;border-radius:999px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .25s,transform .3s cubic-bezier(.34,1.45,.64,1)" style-active="transform:scale(.93)">{{ c.label }}</button>
+          <button onClick="{{ c.pick }}" title="{{ c.full }}" style="position:relative;z-index:1;border:0;background:transparent;font:inherit;font-size:13px;font-weight:600;color:{{ c.fg }};padding:8px 10px;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .25s,transform .3s cubic-bezier(.34,1.45,.64,1)" style-active="transform:scale(.93)">{{ c.label }}</button>
         </sc-for>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <button onClick="{{ toggleStrict }}" title="{{ strictTip }}" style="border:0;cursor:pointer;font:inherit;display:flex;align-items:center;gap:8px;background:var(--seg);border-radius:999px;padding:4px 12px 4px 4px;font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap;transition:transform .3s cubic-bezier(.34,1.45,.64,1)" style-active="transform:scale(.94)">
+        <button onClick="{{ toggleStrict }}" title="{{ strictTip }}" style="border:0;cursor:pointer;font:inherit;display:flex;align-items:center;gap:8px;background:var(--seg);border-radius:6px;padding:4px 12px 4px 4px;font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap;transition:transform .3s cubic-bezier(.34,1.45,.64,1)" style-active="transform:scale(.94)">
           <span style="width:40px;height:24px;border-radius:12px;background:{{ swTrack }};position:relative;transition:background .3s;flex:0 0 auto"><span style="position:absolute;top:2px;left:{{ swKnob }}px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.25);transition:left .45s cubic-bezier(.34,1.56,.64,1)"></span></span>Same-day pairs
         </button>
-        <label title="Load the saved .xlsx – or drag it anywhere onto the page" style="display:flex;align-items:center;gap:7px;background:var(--seg);color:var(--ink);border-radius:999px;padding:4px 12px 4px 4px;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap;transition:transform .3s cubic-bezier(.34,1.45,.64,1)" style-active="transform:scale(.94)">
+        <label title="Load the saved .xlsx – or drag it anywhere onto the page" style="display:flex;align-items:center;gap:7px;background:var(--seg);color:var(--ink);border-radius:6px;padding:4px 12px 4px 4px;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap;transition:transform .3s cubic-bezier(.34,1.45,.64,1)" style-active="transform:scale(.94)">
           <span style="width:24px;height:24px;border-radius:50%;background:var(--ev);color:var(--on-ev);display:grid;place-items:center;font-size:12px;line-height:1">↑</span>{{ loadLabel }}
           <input type="file" accept=".xlsx,.xlsm" onChange="{{ onFile }}" style="display:none">
         </label>
-        <div title="Appearance" style="position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--seg);border-radius:999px;padding:3px;width:168px">
-          <div style="position:absolute;top:3px;bottom:3px;left:calc(3px + (100% - 6px) * {{ thSeg.f }});width:calc((100% - 6px) / 3);background:var(--seg-on);border-radius:999px;box-shadow:0 2px 8px var(--shadow);transition:left .45s cubic-bezier(.34,1.45,.64,1)"></div>
+        <div title="Appearance" style="position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--seg);border-radius:6px;padding:3px;width:168px">
+          <div style="position:absolute;top:3px;bottom:3px;left:calc(3px + (100% - 6px) * {{ thSeg.f }});width:calc((100% - 6px) / 3);background:var(--seg-on);border-radius:6px;box-shadow:0 2px 8px var(--shadow);transition:left .45s cubic-bezier(.34,1.45,.64,1)"></div>
           <sc-for list="{{ themes }}" as="t" hint-placeholder-count="3">
-            <button onClick="{{ t.pick }}" style="position:relative;z-index:1;border:0;background:transparent;font:inherit;font-size:12px;font-weight:600;color:{{ t.fg }};padding:6px 0;cursor:pointer;border-radius:999px" style-active="transform:scale(.92)">{{ t.label }}</button>
+            <button onClick="{{ t.pick }}" style="position:relative;z-index:1;border:0;background:transparent;font:inherit;font-size:12px;font-weight:600;color:{{ t.fg }};padding:6px 0;cursor:pointer;border-radius:6px" style-active="transform:scale(.92)">{{ t.label }}</button>
           </sc-for>
         </div>
       </div>
@@ -135,9 +140,9 @@ select option{background:var(--card);color:var(--ink)}
     <div style="display:flex;flex-direction:column;gap:10px">
       <p style="margin:0;font-size:15px;color:var(--ink2);text-wrap:pretty">Electric vs diesel bus — energy, cost and time on route · <b style="color:var(--ink)">{{ corLabel }}</b> · {{ basisLabel }}</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <span style="display:flex;align-items:center;gap:6px;background:var(--card);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:600">{{ corSub }}</span>
+        <span style="display:flex;align-items:center;gap:6px;background:var(--card);border-radius:6px;padding:7px 12px;font-size:12px;font-weight:600">{{ corSub }}</span>
         <sc-for list="{{ headStats }}" as="s" hint-placeholder-count="7">
-          <span title="{{ s.tip }}" style="display:flex;align-items:baseline;gap:6px;background:var(--card);border-radius:999px;padding:7px 12px;font-size:12px;color:var(--ink2);white-space:nowrap">{{ s.label }}<b style="font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums">{{ s.value }}</b></span>
+          <span title="{{ s.tip }}" style="display:flex;align-items:baseline;gap:6px;background:var(--card);border-radius:6px;padding:7px 12px;font-size:12px;color:var(--ink2);white-space:nowrap">{{ s.label }}<b style="font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums">{{ s.value }}</b></span>
         </sc-for>
         <span style="display:flex;gap:8px;align-items:center;font-size:12px;color:{{ srcColor }};padding:0 4px">{{ srcText }}<sc-if value="{{ canReset }}" hint-placeholder-val="{{ false }}"><button onClick="{{ resetData }}" style="border:0;background:none;padding:0;font:inherit;font-size:12px;font-weight:600;color:var(--ev);cursor:pointer">Reset</button></sc-if></span>
       </div>
@@ -146,51 +151,51 @@ select option{background:var(--card);color:var(--ink)}
     <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}">{{ skeleton }}</sc-if>
     <sc-if value="{{ notLoading }}" hint-placeholder-val="{{ true }}">
     <div style="display:flex;flex-wrap:wrap;gap:12px"><div style="flex:1 1 440px;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
-      <button onClick="{{ openMetric.ev }}" style="border:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;min-width:0;background:var(--card);border-radius:20px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)" style-hover="transform:translateY(-3px) scale(1.03);box-shadow:0 18px 40px var(--shadow)" style-active="transform:scale(.97)">
+      <button onClick="{{ openMetric.ev }}" style="border:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;min-width:0;background:var(--card);border-radius:6px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)" style-active="transform:scale(.97)">
         <span style="display:flex;flex-direction:column;gap:2px"><span title="Specific energy consumption (SEC)" style="font-size:12px;color:var(--ink2);font-weight:600">Electric · energy per km</span><span style="font-size:24px;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums">{{ k.evSec }}<span style="font-size:13px;font-weight:600;color:var(--ink2)"> kWh</span></span></span>
         <span style="display:flex;align-items:flex-end;gap:4px;height:30px">
           <sc-for list="{{ miniBars }}" as="b" hint-placeholder-count="7"><span style="width:5px;border-radius:3px;background:{{ b.bg }};height:{{ b.h }}%;transition:height .7s cubic-bezier(.2,.8,.2,1)"></span></sc-for>
         </span>
       </button>
-      <button onClick="{{ openMetric.di }}" style="border:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;min-width:0;background:var(--card);border-radius:20px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)" style-hover="transform:translateY(-3px) scale(1.03);box-shadow:0 18px 40px var(--shadow)" style-active="transform:scale(.97)">
+      <button onClick="{{ openMetric.di }}" style="border:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;min-width:0;background:var(--card);border-radius:6px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)" style-active="transform:scale(.97)">
         <span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:var(--ink2);font-weight:600">Diesel · energy per km</span><span style="font-size:24px;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums">{{ k.diSec }}<span style="font-size:13px;font-weight:600;color:var(--ink2)"> kWh</span></span></span>
         <svg viewBox="0 0 100 40" preserveAspectRatio="none" style="width:64px;height:28px;overflow:visible;flex:0 0 auto"><path d="{{ diSpark }}" style="fill:none;stroke:var(--di-2);stroke-width:2;vector-effect:non-scaling-stroke"></path></svg>
       </button>
       </div><div style="flex:1 1 440px;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
-      <button onClick="{{ openMetric.cost }}" style="border:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;min-width:0;background:var(--card);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)" style-hover="transform:translateY(-3px) scale(1.03);box-shadow:0 18px 40px var(--shadow)" style-active="transform:scale(.97)">
+      <button onClick="{{ openMetric.cost }}" style="border:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;min-width:0;background:var(--card);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)" style-active="transform:scale(.97)">
         <span style="font-size:12px;color:var(--ink2);font-weight:600">Energy cost per km</span>
         <span style="font-size:24px;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums">₹{{ k.evCpk }}<span style="font-size:13px;font-weight:600;color:var(--ink2);white-space:nowrap"> vs ₹{{ k.diCpk }} diesel</span></span>
       </button>
-      <button onClick="{{ openMetric.save }}" style="border:0;font:inherit;text-align:left;cursor:pointer;min-width:0;background:var(--ev);color:var(--on-ev);border-radius:20px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)" style-hover="transform:translateY(-3px) scale(1.03);box-shadow:0 18px 40px var(--shadow)" style-active="transform:scale(.97)">
+      <button onClick="{{ openMetric.save }}" style="border:0;font:inherit;text-align:left;cursor:pointer;min-width:0;background:var(--ev);color:var(--on-ev);border-radius:6px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)" style-active="transform:scale(.97)">
         <span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;font-weight:600">Electric uses less energy</span><span style="font-size:24px;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums">{{ k.saving }}%<span style="font-size:13px;font-weight:600;white-space:nowrap"> · {{ k.ratio }}× better</span></span></span>
         <svg viewBox="0 0 100 40" preserveAspectRatio="none" style="width:64px;height:28px;overflow:visible"><path d="{{ saveSpark }}" style="fill:none;stroke:var(--on-ev);stroke-width:2.4;vector-effect:non-scaling-stroke;stroke-linecap:round"></path></svg>
       </button>
     </div></div>
 
-    <section style="background:var(--card);border-radius:26px;padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0;transition:box-shadow .45s" style-hover="box-shadow:0 24px 60px var(--shadow)">
+    <section style="background:var(--card);border-radius:6px;padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0;transition:box-shadow .45s">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
         <div><h2 style="margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em">Energy per km, trip by trip</h2><div style="font-size:13px;color:var(--ink2);margin-top:4px">Drag across the chart to inspect a trip · tap to open it</div></div>
         <div style="display:flex;gap:14px;font-size:12px;color:var(--ink2);align-items:center"><span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:3px;border-radius:2px;background:var(--ev)"></span>Electric</span><span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:3px;border-radius:2px;background:var(--di)"></span>Diesel</span><span>kWh per km</span></div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
         <sc-if value="{{ hasDirSeg }}" hint-placeholder-val="{{ false }}">
-          <div style="position:relative;display:grid;grid-template-columns:{{ dirSeg.cols }};background:var(--seg);border-radius:999px;padding:3px;min-width:min(420px,100%)">
-            <div style="position:absolute;top:3px;bottom:3px;left:calc(3px + (100% - 6px) * {{ dirSeg.f }});width:calc((100% - 6px) * {{ dirSeg.w }});background:var(--seg-on);border-radius:999px;box-shadow:0 2px 8px var(--shadow);transition:left .45s cubic-bezier(.34,1.45,.64,1)"></div>
+          <div style="position:relative;display:grid;grid-template-columns:{{ dirSeg.cols }};background:var(--seg);border-radius:6px;padding:3px;min-width:min(420px,100%)">
+            <div style="position:absolute;top:3px;bottom:3px;left:calc(3px + (100% - 6px) * {{ dirSeg.f }});width:calc((100% - 6px) * {{ dirSeg.w }});background:var(--seg-on);border-radius:6px;box-shadow:0 2px 8px var(--shadow);transition:left .45s cubic-bezier(.34,1.45,.64,1)"></div>
             <sc-for list="{{ dirOpts }}" as="d" hint-placeholder-count="3">
-              <button onClick="{{ d.pick }}" title="{{ d.full }}" style="position:relative;z-index:1;border:0;background:transparent;font:inherit;font-size:12px;font-weight:600;color:{{ d.fg }};padding:7px 12px;cursor:pointer;border-radius:999px;white-space:nowrap" style-active="transform:scale(.93)">{{ d.label }}</button>
+              <button onClick="{{ d.pick }}" title="{{ d.full }}" style="position:relative;z-index:1;border:0;background:transparent;font:inherit;font-size:12px;font-weight:600;color:{{ d.fg }};padding:7px 12px;cursor:pointer;border-radius:6px;white-space:nowrap" style-active="transform:scale(.93)">{{ d.label }}</button>
             </sc-for>
           </div>
         </sc-if>
         <sc-if value="{{ noDirSeg }}" hint-placeholder-val="{{ true }}"><span style="font-size:12px;color:var(--ink2)">Pick a corridor above to split by direction</span></sc-if>
-        <label style="position:relative;display:flex;align-items:center;background:var(--seg);border-radius:999px;padding:0 12px;margin-left:auto">
+        <label style="position:relative;display:flex;align-items:center;background:var(--seg);border-radius:6px;padding:0 12px;margin-left:auto">
           <select value="" onChange="{{ onTrip }}" style="appearance:none;-webkit-appearance:none;border:0;background:transparent;font:inherit;font-size:12px;font-weight:600;color:var(--ink);padding:8px 18px 8px 2px;cursor:pointer;max-width:280px;outline:none"><sc-for list="{{ tripOpts }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.label }}</option></sc-for></select><span style="position:absolute;right:12px;pointer-events:none;font-size:11px">▾</span>
         </label>
       </div>
       <div style="display:flex;gap:12px;flex-wrap:wrap">
-        <div style="background:var(--card2);border-radius:16px;padding:10px 14px;min-width:140px;transition:transform .35s cubic-bezier(.2,.8,.2,1)" style-hover="transform:scale(1.05)"><div style="font-size:12px;color:var(--ink2)">Electric average</div><div style="display:flex;align-items:center;gap:8px;margin-top:2px"><b style="font-size:20px;letter-spacing:-.02em;font-variant-numeric:tabular-nums">{{ k.evSec }}</b><span style="font-size:11px;font-weight:700;background:var(--ev-soft);color:var(--ev-ink);padding:3px 8px;border-radius:999px">−{{ k.saving }}%</span></div></div>
-        <div style="background:var(--card2);border-radius:16px;padding:10px 14px;min-width:140px;transition:transform .35s cubic-bezier(.2,.8,.2,1)" style-hover="transform:scale(1.05)"><div style="font-size:12px;color:var(--ink2)">Diesel average</div><div style="display:flex;align-items:center;gap:8px;margin-top:2px"><b style="font-size:20px;letter-spacing:-.02em;font-variant-numeric:tabular-nums">{{ k.diSec }}</b><span style="font-size:11px;font-weight:700;background:var(--di-soft);color:var(--ink);padding:3px 8px;border-radius:999px">{{ k.ratio }}×</span></div></div>
-        <div style="background:var(--card2);border-radius:16px;padding:10px 14px;min-width:140px;transition:transform .35s cubic-bezier(.2,.8,.2,1)" style-hover="transform:scale(1.05)"><div style="font-size:12px;color:var(--ink2)">Saved per 100 km</div><div style="margin-top:2px"><b style="font-size:20px;letter-spacing:-.02em;color:var(--ev-ink);font-variant-numeric:tabular-nums">{{ k.saved100 }} kWh</b></div></div>
-        <div title="Powertrain efficiency" style="background:var(--card2);border-radius:16px;padding:8px 14px;min-width:140px;display:flex;align-items:center;gap:10px;transition:transform .35s cubic-bezier(.2,.8,.2,1)" style-hover="transform:scale(1.05)">
+        <div style="background:var(--card2);border-radius:6px;padding:10px 14px;min-width:140px;transition:transform .35s cubic-bezier(.2,.8,.2,1)"><div style="font-size:12px;color:var(--ink2)">Electric average</div><div style="display:flex;align-items:center;gap:8px;margin-top:2px"><b style="font-size:20px;letter-spacing:-.02em;font-variant-numeric:tabular-nums">{{ k.evSec }}</b><span style="font-size:11px;font-weight:700;background:var(--ev-soft);color:var(--ev-ink);padding:3px 8px;border-radius:6px">−{{ k.saving }}%</span></div></div>
+        <div style="background:var(--card2);border-radius:6px;padding:10px 14px;min-width:140px;transition:transform .35s cubic-bezier(.2,.8,.2,1)"><div style="font-size:12px;color:var(--ink2)">Diesel average</div><div style="display:flex;align-items:center;gap:8px;margin-top:2px"><b style="font-size:20px;letter-spacing:-.02em;font-variant-numeric:tabular-nums">{{ k.diSec }}</b><span style="font-size:11px;font-weight:700;background:var(--di-soft);color:var(--ink);padding:3px 8px;border-radius:6px">{{ k.ratio }}×</span></div></div>
+        <div style="background:var(--card2);border-radius:6px;padding:10px 14px;min-width:140px;transition:transform .35s cubic-bezier(.2,.8,.2,1)"><div style="font-size:12px;color:var(--ink2)">Saved per 100 km</div><div style="margin-top:2px"><b style="font-size:20px;letter-spacing:-.02em;color:var(--ev-ink);font-variant-numeric:tabular-nums">{{ k.saved100 }} kWh</b></div></div>
+        <div title="Powertrain efficiency" style="background:var(--card2);border-radius:6px;padding:8px 14px;min-width:140px;display:flex;align-items:center;gap:10px;transition:transform .35s cubic-bezier(.2,.8,.2,1)">
           <svg viewBox="0 0 200 112" style="width:54px;flex:0 0 auto"><path d="M 20 100 A 80 80 0 0 1 180 100" style="fill:none;stroke:var(--line);stroke-width:28"></path><path d="M 20 100 A 80 80 0 0 1 180 100" style="fill:none;stroke:var(--ev);stroke-width:28;stroke-dasharray:{{ gDash }} 400;transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)"></path></svg>
           <div><div style="font-size:12px;color:var(--ink2)">Reaches the wheels</div><div style="display:flex;align-items:baseline;gap:6px;margin-top:2px"><b style="font-size:20px;letter-spacing:-.02em">{{ k.evPt }}%</b><span style="font-size:11px;color:var(--ink2)">diesel {{ k.diPt }}%</span></div></div>
         </div>
@@ -215,7 +220,7 @@ select option{background:var(--card);color:var(--ink)}
               <sc-if value="{{ scrub.on }}" hint-placeholder-val="{{ false }}">
                 <div style="position:absolute;top:0;bottom:0;left:{{ scrub.x }}%;width:1px;background:var(--ink2);opacity:.4;pointer-events:none"></div>
                 <div style="position:absolute;left:{{ scrub.x }}%;top:{{ scrub.y }}%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:{{ scrub.ring }};box-shadow:0 0 0 3px var(--card),0 4px 14px var(--shadow);pointer-events:none"></div>
-                <div style="position:absolute;top:{{ scrub.tt }};left:{{ scrub.x }}%;transform:{{ scrub.tf }};background:var(--card);border-radius:16px;padding:10px 14px;box-shadow:0 12px 34px var(--shadow),0 0 0 .5px var(--line);pointer-events:none;white-space:nowrap;z-index:3">
+                <div style="position:absolute;top:{{ scrub.tt }};left:{{ scrub.x }}%;transform:{{ scrub.tf }};background:var(--card);border-radius:6px;padding:10px 14px;box-shadow:0 12px 34px var(--shadow),0 0 0 .5px var(--line);pointer-events:none;white-space:nowrap;z-index:3">
                   <div style="font-size:11px;color:var(--ink2);font-weight:600">{{ scrub.title }}</div>
                   <div style="font-size:20px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums">{{ scrub.val }} <span style="font-size:11px;color:var(--ink2);font-weight:600">kWh/km</span></div>
                   <div style="font-size:11px;color:var(--ink2)">{{ scrub.sub }}</div>
@@ -238,17 +243,17 @@ select option{background:var(--card);color:var(--ink)}
     </sc-if>
 
     <div style="display:flex;justify-content:center;position:sticky;top:{{ tabTop }}px;z-index:40;transition:top .2s">
-      <div style="position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--glass);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);box-shadow:0 0 0 .5px var(--line),0 8px 24px var(--shadow);border-radius:999px;padding:4px;width:min(560px,100%)">
-        <div style="position:absolute;top:4px;bottom:4px;left:calc(4px + (100% - 8px) * {{ tabSeg.f }});width:calc((100% - 8px) / 4);background:var(--seg-on);border-radius:999px;box-shadow:0 3px 10px var(--shadow);transition:left .5s cubic-bezier(.34,1.45,.64,1)"></div>
+      <div style="position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--glass);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);box-shadow:0 0 0 .5px var(--line),0 8px 24px var(--shadow);border-radius:6px;padding:4px;width:min(560px,100%)">
+        <div style="position:absolute;top:4px;bottom:4px;left:calc(4px + (100% - 8px) * {{ tabSeg.f }});width:calc((100% - 8px) / 4);background:var(--seg-on);border-radius:6px;box-shadow:0 3px 10px var(--shadow);transition:left .5s cubic-bezier(.34,1.45,.64,1)"></div>
         <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
-          <button onClick="{{ t.pick }}" style="position:relative;z-index:1;border:0;background:transparent;font:inherit;font-size:13px;font-weight:600;color:{{ t.fg }};padding:9px 6px;cursor:pointer;border-radius:999px;white-space:nowrap;transition:color .25s" style-active="transform:scale(.93)">{{ t.label }}</button>
+          <button onClick="{{ t.pick }}" style="position:relative;z-index:1;border:0;background:transparent;font:inherit;font-size:13px;font-weight:600;color:{{ t.fg }};padding:9px 6px;cursor:pointer;border-radius:6px;white-space:nowrap;transition:color .25s" style-active="transform:scale(.93)">{{ t.label }}</button>
         </sc-for>
       </div>
     </div>
 
     <sc-if value="{{ isEnergy }}" hint-placeholder-val="{{ true }}">
     <div style="display:flex;flex-wrap:wrap;gap:20px;animation:fadeUp .5s cubic-bezier(.2,.8,.2,1)">
-      <section style="flex:2 1 520px;background:var(--card);border-radius:26px;padding:24px;display:flex;flex-direction:column;gap:18px;min-width:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)" style-hover="transform:scale(1.008);box-shadow:0 24px 60px var(--shadow)">
+      <section style="flex:2 1 520px;background:var(--card);border-radius:6px;padding:24px;display:flex;flex-direction:column;gap:18px;min-width:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)">
         <div><h2 style="margin:0;font-size:20px;font-weight:700;letter-spacing:-.015em">Where the energy goes</h2><div style="font-size:13px;color:var(--ink2);margin-top:4px">kWh per km · braking energy flows back into the battery</div></div>
         <sc-for list="{{ breakdown }}" as="r" hint-placeholder-count="2">
           <div style="display:flex;flex-direction:column;gap:8px">
@@ -264,7 +269,7 @@ select option{background:var(--card);color:var(--ink)}
         </sc-for>
         <div style="display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--ink2);background:var(--card2);border-radius:14px;padding:11px 14px;text-wrap:pretty;margin-top:auto"><span style="width:7px;height:7px;border-radius:50%;background:var(--ev);margin-top:6px;flex:0 0 auto"></span><span>{{ hints.energy }}</span></div>
       </section>
-      <section style="flex:1 1 280px;background:var(--card);border-radius:26px;padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)" style-hover="transform:scale(1.008);box-shadow:0 24px 60px var(--shadow)">
+      <section style="flex:1 1 280px;background:var(--card);border-radius:6px;padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)">
         <h2 style="margin:0;font-size:20px;font-weight:700;letter-spacing:-.015em">Energy cost</h2>
         <sc-for list="{{ costRows }}" as="r" hint-placeholder-count="3">
           <div style="display:flex;flex-direction:column;gap:6px">
@@ -273,19 +278,19 @@ select option{background:var(--card);color:var(--ink)}
             <div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:10px;background:var(--card2);border-radius:5px;overflow:hidden"><div style="height:100%;width:{{ r.dw }}%;background:var(--di);border-radius:5px;transition:width .8s cubic-bezier(.2,.8,.2,1)"></div></div><span style="font-size:13px;font-weight:700;width:62px;text-align:right">{{ r.di }}</span></div>
           </div>
         </sc-for>
-        <div style="font-size:12px;color:var(--ink2);text-wrap:pretty">Diesel burned: <b style="color:var(--ink)">{{ k.litres }} L</b> at {{ k.kmL }} km/L · electricity ₹9.5/kWh · diesel ₹92/L</div>
+        <div style="font-size:12px;color:var(--ink2);text-wrap:pretty">Diesel burned: <b style="color:var(--ink)">{{ k.litres }} L</b> at {{ k.kmL }} km/L · electricity ₹{{ operating.tariff }}/kWh · diesel ₹{{ operating.dieselPrice }}/L</div>
         <div style="display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--ink2);background:var(--card2);border-radius:14px;padding:11px 14px;text-wrap:pretty;margin-top:auto"><span style="width:7px;height:7px;border-radius:50%;background:var(--ev);margin-top:6px;flex:0 0 auto"></span><span>{{ hints.cost }}</span></div>
       </section>
-      <section style="flex:1 1 280px;background:var(--card);border-radius:26px;padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)" style-hover="transform:scale(1.008);box-shadow:0 24px 60px var(--shadow)">
+      <section style="flex:1 1 280px;background:var(--card);border-radius:6px;padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)">
         <div><h2 style="margin:0;font-size:20px;font-weight:700;letter-spacing:-.015em">Corridors compared</h2><div style="font-size:13px;color:var(--ink2);margin-top:4px">kWh per km · tap one to focus the page</div></div>
-        <div style="position:relative;display:grid;grid-template-columns:{{ lgSeg.cols }};background:var(--seg);border-radius:999px;padding:3px">
-          <div style="position:absolute;top:3px;bottom:3px;left:calc(3px + (100% - 6px) * {{ lgSeg.f }});width:calc((100% - 6px) * {{ lgSeg.w }});background:var(--seg-on);border-radius:999px;box-shadow:0 2px 8px var(--shadow);transition:left .45s cubic-bezier(.34,1.45,.64,1)"></div>
+        <div style="position:relative;display:grid;grid-template-columns:{{ lgSeg.cols }};background:var(--seg);border-radius:6px;padding:3px">
+          <div style="position:absolute;top:3px;bottom:3px;left:calc(3px + (100% - 6px) * {{ lgSeg.f }});width:calc((100% - 6px) * {{ lgSeg.w }});background:var(--seg-on);border-radius:6px;box-shadow:0 2px 8px var(--shadow);transition:left .45s cubic-bezier(.34,1.45,.64,1)"></div>
           <sc-for list="{{ leagueOpts }}" as="o" hint-placeholder-count="4">
-            <button onClick="{{ o.pick }}" title="{{ o.full }}" style="position:relative;z-index:1;border:0;background:transparent;font:inherit;font-size:11px;font-weight:600;color:{{ o.fg }};padding:6px 4px;cursor:pointer;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" style-active="transform:scale(.93)">{{ o.label }}</button>
+            <button onClick="{{ o.pick }}" title="{{ o.full }}" style="position:relative;z-index:1;border:0;background:transparent;font:inherit;font-size:11px;font-weight:600;color:{{ o.fg }};padding:6px 4px;cursor:pointer;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" style-active="transform:scale(.93)">{{ o.label }}</button>
           </sc-for>
         </div>
         <sc-for list="{{ league }}" as="l" hint-placeholder-count="3">
-          <div onClick="{{ l.pick }}" style="cursor:pointer;border-radius:16px;padding:12px 14px;background:{{ l.bg }};display:flex;flex-direction:column;gap:8px;transition:background .25s,transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s cubic-bezier(.2,.8,.2,1)" style-hover="transform:scale(1.03);box-shadow:0 12px 28px var(--shadow)" style-active="transform:scale(.98)">
+          <div onClick="{{ l.pick }}" style="cursor:pointer;border-radius:6px;padding:12px 14px;background:{{ l.bg }};display:flex;flex-direction:column;gap:8px;transition:background .25s,transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s cubic-bezier(.2,.8,.2,1)" style-active="transform:scale(.98)">
             <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;gap:8px"><span>{{ l.name }}</span><span style="color:var(--ev-ink)">−{{ l.saving }}%</span></div>
             <div style="display:flex;gap:8px;align-items:center;font-size:11px;color:var(--ink2)"><span style="width:62px">Electric {{ l.ev }}</span><div style="flex:1;height:6px;background:var(--line);border-radius:3px"><div style="height:100%;width:{{ l.ew }}%;background:var(--ev);border-radius:3px"></div></div></div>
             <div style="display:flex;gap:8px;align-items:center;font-size:11px;color:var(--ink2)"><span style="width:62px">Diesel {{ l.di }}</span><div style="flex:1;height:6px;background:var(--line);border-radius:3px"><div style="height:100%;width:{{ l.dw }}%;background:var(--di);border-radius:3px"></div></div></div>
@@ -298,9 +303,9 @@ select option{background:var(--card);color:var(--ink)}
 
     <sc-if value="{{ isTat }}" hint-placeholder-val="{{ false }}">
     <div style="display:flex;flex-wrap:wrap;gap:20px;animation:fadeUp .5s cubic-bezier(.2,.8,.2,1)">
-      <section style="flex:2 1 480px;background:var(--card);border-radius:26px;padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)" style-hover="transform:scale(1.008);box-shadow:0 24px 60px var(--shadow)">
+      <section style="flex:2 1 480px;background:var(--card);border-radius:6px;padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)">
         <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
-          <div><h2 title="Turnaround time (TAT) by drive phase" style="margin:0;font-size:20px;font-weight:700;letter-spacing:-.015em">Where the time goes</h2><div style="font-size:13px;color:var(--ink2);margin-top:4px">Average minutes per trip in each part of the drive</div></div>
+          <div><h2 title="Turnaround time (TAT) by drive phase" style="margin:0;font-size:20px;font-weight:700;letter-spacing:-.015em">Journey time comparison</h2><div style="font-size:13px;color:var(--ink2);margin-top:4px">Average minutes per trip in each part of the drive</div></div>
           <div style="display:flex;gap:14px;font-size:12px;color:var(--ink2);align-items:center"><span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:var(--ev)"></span>Electric</span><span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:var(--di)"></span>Diesel</span></div>
         </div>
         <sc-for list="{{ phases }}" as="p" hint-placeholder-count="7">
@@ -314,11 +319,11 @@ select option{background:var(--card);color:var(--ink)}
         </sc-for>
         <div style="display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--ink2);background:var(--card2);border-radius:14px;padding:11px 14px;text-wrap:pretty"><span style="width:7px;height:7px;border-radius:50%;background:var(--ev);margin-top:6px;flex:0 0 auto"></span><span>{{ hints.tat }}</span></div>
       </section>
-      <section style="flex:1 1 300px;background:var(--card);border-radius:26px;padding:24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)" style-hover="transform:scale(1.008);box-shadow:0 24px 60px var(--shadow)">
+      <section style="flex:1 1 300px;background:var(--card);border-radius:6px;padding:24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)">
         <div title="Electric truck" style="position:relative;width:132px;height:74px;margin-top:4px;flex:0 0 auto">
           <div style="position:absolute;left:0;top:6px;width:84px;height:46px;border-radius:10px;background:var(--ev-soft);border:2px solid var(--ev);box-sizing:border-box;display:flex;align-items:center;gap:4px;padding:0 10px">
             <div style="width:10px;height:22px;border-radius:3px;border:2px solid var(--ev);box-sizing:border-box;position:relative"><div style="position:absolute;left:1px;right:1px;bottom:1px;height:60%;background:var(--ev);border-radius:1px"></div></div>
-            <span style="font-size:11px;font-weight:800;color:var(--ev-ink);letter-spacing:.06em">EV</span>
+            <span style="font-size:11px;font-weight:600;color:var(--ev-ink);letter-spacing:.06em">EV</span>
           </div>
           <div style="position:absolute;left:88px;top:18px;width:40px;height:34px;border-radius:6px 16px 6px 6px;background:var(--ev)"><div style="position:absolute;right:6px;top:6px;width:16px;height:11px;border-radius:2px 8px 2px 2px;background:var(--ev-soft)"></div></div>
           <div style="position:absolute;left:12px;top:46px;width:20px;height:20px;border-radius:50%;background:var(--di);border:4px solid var(--card);box-sizing:content-box"></div>
@@ -328,10 +333,10 @@ select option{background:var(--card);color:var(--ink)}
         <h2 style="margin:14px 0 0;font-size:22px;font-weight:700;letter-spacing:-.02em">Charges in {{ k.chg }} min</h2>
         <div style="font-size:13px;color:var(--ink2);text-wrap:pretty">per electric trip · diesel refuelling isn't logged</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin:18px 0 4px">
-          <div title="Turnaround time (TAT), incl. charging" style="background:var(--card2);border-radius:16px;padding:12px"><div style="font-size:12px;color:var(--ink2)">Electric · time on route</div><div style="font-size:22px;font-weight:700;letter-spacing:-.02em;margin-top:4px">{{ evTatH }}</div></div>
-          <div title="Turnaround time (TAT)" style="background:var(--card2);border-radius:16px;padding:12px"><div style="font-size:12px;color:var(--ink2)">Diesel · time on route</div><div style="font-size:22px;font-weight:700;letter-spacing:-.02em;margin-top:4px">{{ diTatH }}</div></div>
+          <div title="Turnaround time (TAT), incl. charging" style="background:var(--card2);border-radius:6px;padding:12px"><div style="font-size:12px;color:var(--ink2)">Electric · time on route</div><div style="font-size:22px;font-weight:700;letter-spacing:-.02em;margin-top:4px">{{ evTatH }}</div></div>
+          <div title="Turnaround time (TAT)" style="background:var(--card2);border-radius:6px;padding:12px"><div style="font-size:12px;color:var(--ink2)">Diesel · time on route</div><div style="font-size:22px;font-weight:700;letter-spacing:-.02em;margin-top:4px">{{ diTatH }}</div></div>
         </div>
-        <div style="margin-top:auto;background:var(--ev-soft);color:var(--ev-ink);font-size:13px;font-weight:700;padding:10px 18px;border-radius:999px">{{ tatGapLabel }}</div>
+        <div style="margin-top:auto;background:var(--ev-soft);color:var(--ev-ink);font-size:13px;font-weight:700;padding:10px 18px;border-radius:6px">{{ tatGapLabel }}</div>
         <div style="font-size:12px;color:var(--ink2);margin-top:6px">Average moving speed · electric {{ k.evSpd }} vs diesel {{ k.diSpd }} km/h</div>
       </section>
     </div>
@@ -339,18 +344,18 @@ select option{background:var(--card);color:var(--ink)}
 
     <sc-if value="{{ isTrips }}" hint-placeholder-val="{{ false }}">
     <div style="display:flex;flex-wrap:wrap;gap:20px;animation:fadeUp .5s cubic-bezier(.2,.8,.2,1)">
-      <section style="flex:1.4 1 400px;background:var(--card);border-radius:26px;padding:24px;display:flex;flex-direction:column;gap:12px;min-width:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)" style-hover="transform:scale(1.008);box-shadow:0 24px 60px var(--shadow)">
+      <section style="flex:1.4 1 400px;background:var(--card);border-radius:6px;padding:24px;display:flex;flex-direction:column;gap:12px;min-width:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)">
         <div><h2 style="margin:0;font-size:20px;font-weight:700;letter-spacing:-.015em">Speed vs energy</h2><div style="font-size:13px;color:var(--ink2);margin-top:4px">Each dot is a trip · tap a dot to open it</div></div>
         <div style="position:relative;height:240px;margin:6px 0 20px 30px;border-left:1px solid var(--line);border-bottom:1px solid var(--line)">
           <sc-for list="{{ yTicks }}" as="t" hint-placeholder-count="4"><div style="position:absolute;left:0;right:0;top:{{ t.y }}%;border-top:1px solid var(--line)"><span style="position:absolute;left:-28px;top:-8px;font-size:11px;color:var(--ink2)">{{ t.v }}</span></div></sc-for>
           <sc-for list="{{ xTicks }}" as="t" hint-placeholder-count="5"><span style="position:absolute;bottom:-20px;left:{{ t.x }}%;transform:translateX(-50%);font-size:11px;color:var(--ink2)">{{ t.v }}</span></sc-for>
           <sc-for list="{{ dots }}" as="d" hint-placeholder-count="10">
-            <div onClick="{{ d.open }}" title="{{ d.tip }}" style="position:absolute;left:{{ d.x }}%;top:{{ d.y }}%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:{{ d.bg }};box-shadow:0 0 0 2px var(--card);cursor:pointer;transition:transform .3s cubic-bezier(.34,1.56,.64,1),left .8s cubic-bezier(.2,.8,.2,1),top .8s cubic-bezier(.2,.8,.2,1)" style-hover="transform:scale(1.9);z-index:5"></div>
+            <div onClick="{{ d.open }}" title="{{ d.tip }}" style="position:absolute;left:{{ d.x }}%;top:{{ d.y }}%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:{{ d.bg }};box-shadow:0 0 0 2px var(--card);cursor:pointer;transition:transform .3s cubic-bezier(.34,1.56,.64,1),left .8s cubic-bezier(.2,.8,.2,1),top .8s cubic-bezier(.2,.8,.2,1)"></div>
           </sc-for>
         </div>
         <div style="display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--ink2);background:var(--card2);border-radius:14px;padding:11px 14px;text-wrap:pretty"><span style="width:7px;height:7px;border-radius:50%;background:var(--ev);margin-top:6px;flex:0 0 auto"></span><span>{{ hints.scatter }}</span></div>
       </section>
-      <section style="flex:1 1 300px;background:var(--card);border-radius:26px;padding:24px;display:flex;flex-direction:column;gap:12px;min-width:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)" style-hover="transform:scale(1.008);box-shadow:0 24px 60px var(--shadow)">
+      <section style="flex:1 1 300px;background:var(--card);border-radius:6px;padding:24px;display:flex;flex-direction:column;gap:12px;min-width:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)">
         <div><h2 style="margin:0;font-size:20px;font-weight:700;letter-spacing:-.015em">By direction</h2><div style="font-size:13px;color:var(--ink2);margin-top:4px">kWh per km · climbs cost more</div></div>
         <div style="flex:1;display:flex;gap:14px;align-items:stretch;min-height:200px">
           <sc-for list="{{ dirs }}" as="g" hint-placeholder-count="2">
@@ -365,13 +370,13 @@ select option{background:var(--card);color:var(--ink)}
         </div>
         <div style="display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--ink2);background:var(--card2);border-radius:14px;padding:11px 14px;text-wrap:pretty"><span style="width:7px;height:7px;border-radius:50%;background:var(--ev);margin-top:6px;flex:0 0 auto"></span><span>{{ hints.dir }}</span></div>
       </section>
-      <section style="flex:1 1 300px;background:var(--card);border-radius:26px;padding:24px;display:flex;flex-direction:column;gap:6px;min-width:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)" style-hover="transform:scale(1.008);box-shadow:0 24px 60px var(--shadow)">
+      <section style="flex:1 1 300px;background:var(--card);border-radius:6px;padding:24px;display:flex;flex-direction:column;gap:6px;min-width:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)">
         <h2 style="margin:0 0 8px;font-size:20px;font-weight:700;letter-spacing:-.015em">Latest trips</h2>
         <sc-for list="{{ latest }}" as="t" hint-placeholder-count="6">
-          <button onClick="{{ t.open }}" style="border:0;background:transparent;font:inherit;color:var(--ink);text-align:left;cursor:pointer;display:flex;align-items:center;gap:12px;padding:8px;margin:0 -8px;border-radius:14px;transition:background .2s,transform .3s cubic-bezier(.2,.8,.2,1)" style-hover="background:var(--card2);transform:scale(1.02)" style-active="transform:scale(.98)">
+          <button onClick="{{ t.open }}" style="border:0;background:transparent;font:inherit;color:var(--ink);text-align:left;cursor:pointer;display:flex;align-items:center;gap:12px;padding:8px;margin:0 -8px;border-radius:14px;transition:background .2s,transform .3s cubic-bezier(.2,.8,.2,1)" style-active="transform:scale(.98)">
             <span style="width:4px;align-self:stretch;border-radius:2px;background:{{ t.bar }}"></span>
             <span style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.id }} · {{ t.dir }}</span><span style="font-size:11px;color:var(--ink2);margin-top:2px">{{ t.type }} · {{ t.when }}</span></span>
-            <span style="font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:{{ t.chipBg }};color:{{ t.chipFg }};white-space:nowrap">{{ t.sec }}</span>
+            <span style="font-size:11px;font-weight:700;padding:4px 9px;border-radius:6px;background:{{ t.chipBg }};color:{{ t.chipFg }};white-space:nowrap">{{ t.sec }}</span>
             <span style="color:var(--ink2);font-size:14px">›</span>
           </button>
         </sc-for>
@@ -380,22 +385,22 @@ select option{background:var(--card);color:var(--ink)}
     </sc-if>
 
     <sc-if value="{{ isMethod }}" hint-placeholder-val="{{ false }}">
-    <section style="background:var(--card);border-radius:26px;padding:26px;display:flex;flex-direction:column;gap:22px;animation:fadeUp .5s cubic-bezier(.2,.8,.2,1)">
+    <section style="background:var(--card);border-radius:6px;padding:26px;display:flex;flex-direction:column;gap:22px;animation:fadeUp .5s cubic-bezier(.2,.8,.2,1)">
       <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
         <div><h2 style="margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em">How the energy is worked out</h2><div style="font-size:13px;color:var(--ink2);margin-top:4px">A physics model of the road, run phase by phase · live values for {{ corLabel }}</div></div>
-        <span style="font-size:12px;font-weight:600;background:var(--card2);color:var(--ink2);padding:6px 12px;border-radius:999px">Estimate · not yet checked against meter data</span>
+        <span style="font-size:12px;font-weight:600;background:var(--card2);color:var(--ink2);padding:6px 12px;border-radius:6px">Estimate · not yet checked against meter data</span>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:22px">
         <div style="flex:1 1 170px;min-width:0;display:flex;flex-direction:column;gap:12px">
           <div style="display:flex;align-items:center;gap:10px"><span style="width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--card);display:grid;place-items:center;font-size:13px;font-weight:700;flex:0 0 auto">1</span><div style="flex:1;height:1px;background:var(--line)"></div></div>
           <div style="font-size:16px;font-weight:700">Log the trip</div>
-          <div style="background:var(--card2);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:120px;justify-content:center"><div style="display:flex;height:22px;border-radius:6px;overflow:hidden;gap:2px"><div style="width:6%;background:var(--ev-3)"></div><div style="width:6%;background:var(--n3)"></div><div style="width:5%;background:var(--n2)"></div><div style="width:3%;background:var(--n1)"></div><div style="width:18%;background:var(--ev-2)"></div><div style="width:14%;background:var(--ev-3)"></div><div style="width:48%;background:var(--ev)"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--ink2)"><span>Charge</span><span>Stops</span><span>Speed up · slow</span><span>Cruise</span></div><div style="font-size:12px;font-weight:600;text-align:center;margin-top:2px">minutes + km in each part</div></div>
+          <div style="background:var(--card2);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:120px;justify-content:center"><div style="display:flex;height:22px;border-radius:6px;overflow:hidden;gap:2px"><div style="width:6%;background:var(--ev-3)"></div><div style="width:6%;background:var(--n3)"></div><div style="width:5%;background:var(--n2)"></div><div style="width:3%;background:var(--n1)"></div><div style="width:18%;background:var(--ev-2)"></div><div style="width:14%;background:var(--ev-3)"></div><div style="width:48%;background:var(--ev)"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--ink2)"><span>Charge</span><span>Stops</span><span>Speed up · slow</span><span>Cruise</span></div><div style="font-size:12px;font-weight:600;text-align:center;margin-top:2px">minutes + km in each part</div></div>
           <div style="font-size:13px;color:var(--ink2);line-height:1.45;text-wrap:pretty">Every trip is split into 7 parts of the drive, with the time and distance spent in each.</div>
         </div>
         <div style="flex:1 1 170px;min-width:0;display:flex;flex-direction:column;gap:12px">
           <div style="display:flex;align-items:center;gap:10px"><span style="width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--card);display:grid;place-items:center;font-size:13px;font-weight:700;flex:0 0 auto">2</span><div style="flex:1;height:1px;background:var(--line)"></div></div>
           <div style="font-size:16px;font-weight:700">Forces on the bus</div>
-          <div style="background:var(--card2);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:120px;justify-content:center">
+          <div style="background:var(--card2);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:120px;justify-content:center">
             <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="width:10px;height:10px;border-radius:3px;background:var(--ev);flex:0 0 auto"></span><b style="width:70px">Rolling</b><span style="color:var(--ink2);font-family:ui-monospace,monospace;font-size:11px">m · g · Crr</span></div>
             <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="width:10px;height:10px;border-radius:3px;background:var(--ev-2);flex:0 0 auto"></span><b style="width:70px">Air</b><span style="color:var(--ink2);font-family:ui-monospace,monospace;font-size:11px">½ ρ Cd A v²</span></div>
             <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="width:10px;height:10px;border-radius:3px;background:var(--ev-3);flex:0 0 auto"></span><b style="width:70px">Speed-up</b><span style="color:var(--ink2);font-family:ui-monospace,monospace;font-size:11px">m · a</span></div>
@@ -406,24 +411,24 @@ select option{background:var(--card);color:var(--ink)}
         <div style="flex:1 1 170px;min-width:0;display:flex;flex-direction:column;gap:12px">
           <div style="display:flex;align-items:center;gap:10px"><span style="width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--card);display:grid;place-items:center;font-size:13px;font-weight:700;flex:0 0 auto">3</span><div style="flex:1;height:1px;background:var(--line)"></div></div>
           <div style="font-size:16px;font-weight:700">Energy at the wheels</div>
-          <div style="background:var(--card2);border-radius:16px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:120px;justify-content:center"><div style="font-size:30px;font-weight:700;letter-spacing:-.03em">{{ m.wheel }}</div><div style="font-size:12px;color:var(--ink2);text-align:center">kWh per km at the wheels · same road for both buses</div></div>
+          <div style="background:var(--card2);border-radius:6px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:120px;justify-content:center"><div style="font-size:30px;font-weight:700;letter-spacing:-.03em">{{ m.wheel }}</div><div style="font-size:12px;color:var(--ink2);text-align:center">kWh per km at the wheels · same road for both buses</div></div>
           <div style="font-size:13px;color:var(--ink2);line-height:1.45;text-wrap:pretty">Push × distance for each part, added up. Braking energy is tracked separately.</div>
         </div>
         <div style="flex:1 1 170px;min-width:0;display:flex;flex-direction:column;gap:12px">
           <div style="display:flex;align-items:center;gap:10px"><span style="width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--card);display:grid;place-items:center;font-size:13px;font-weight:700;flex:0 0 auto">4</span><div style="flex:1;height:1px;background:var(--line)"></div></div>
           <div style="font-size:16px;font-weight:700">Losses on the way</div>
-          <div style="background:var(--card2);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:120px;justify-content:center">
+          <div style="background:var(--card2);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:120px;justify-content:center">
             <div style="display:flex;flex-direction:column;gap:4px"><div style="display:flex;justify-content:space-between;font-size:12px"><b>Electric</b><span>83% reaches wheels</span></div><div style="height:10px;background:var(--line);border-radius:5px;overflow:hidden"><div style="height:100%;width:83%;background:var(--ev);border-radius:5px"></div></div></div>
             <div style="display:flex;flex-direction:column;gap:4px"><div style="display:flex;justify-content:space-between;font-size:12px"><b>Diesel</b><span>32% reaches wheels</span></div><div style="height:10px;background:var(--line);border-radius:5px;overflow:hidden"><div style="height:100%;width:32%;background:var(--di);border-radius:5px"></div></div></div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:11px;font-weight:600"><span style="background:var(--card);border-radius:999px;padding:3px 8px">+ AC 8.1 kW</span><span style="background:var(--card);border-radius:999px;padding:3px 8px">+ diesel idling</span><span style="background:var(--ev-soft);color:var(--ev-ink);border-radius:999px;padding:3px 8px">− 60% braking back</span></div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:11px;font-weight:600"><span style="background:var(--card);border-radius:6px;padding:3px 8px">+ AC 8.1 kW</span><span style="background:var(--card);border-radius:6px;padding:3px 8px">+ diesel idling</span><span style="background:var(--ev-soft);color:var(--ev-ink);border-radius:6px;padding:3px 8px">− 60% braking back</span></div>
           </div>
           <div style="font-size:13px;color:var(--ink2);line-height:1.45;text-wrap:pretty">Wheel energy ÷ how efficient the drivetrain is, plus AC. Diesel also burns fuel idling; electric gets braking energy back.</div>
         </div>
         <div style="flex:1 1 170px;min-width:0;display:flex;flex-direction:column;gap:12px">
           <div style="display:flex;align-items:center;gap:10px"><span style="width:30px;height:30px;border-radius:50%;background:var(--ev);color:var(--on-ev);display:grid;place-items:center;font-size:13px;font-weight:700;flex:0 0 auto">5</span><div style="flex:1;height:1px;background:var(--line)"></div></div>
           <div style="font-size:16px;font-weight:700">Energy per km</div>
-          <div style="background:var(--card2);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:120px;justify-content:center"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center"><div style="background:var(--card);border-radius:12px;padding:8px"><div style="font-size:11px;color:var(--ink2)">Electric</div><div style="font-size:20px;font-weight:700;color:var(--ev-ink)">{{ k.evSec }}</div></div><div style="background:var(--card);border-radius:12px;padding:8px"><div style="font-size:11px;color:var(--ink2)">Diesel</div><div style="font-size:20px;font-weight:700">{{ k.diSec }}</div></div></div><div style="font-size:12px;text-align:center;color:var(--ink2)">energy used ÷ distance</div></div>
-          <div style="font-size:13px;color:var(--ink2);line-height:1.45;text-wrap:pretty">Total energy ÷ trip distance gives kWh per km. Cost = electricity × ₹9.5/kWh, or litres × ₹92.</div>
+          <div style="background:var(--card2);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:120px;justify-content:center"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center"><div style="background:var(--card);border-radius:12px;padding:8px"><div style="font-size:11px;color:var(--ink2)">Electric</div><div style="font-size:20px;font-weight:700;color:var(--ev-ink)">{{ k.evSec }}</div></div><div style="background:var(--card);border-radius:12px;padding:8px"><div style="font-size:11px;color:var(--ink2)">Diesel</div><div style="font-size:20px;font-weight:700">{{ k.diSec }}</div></div></div><div style="font-size:12px;text-align:center;color:var(--ink2)">energy used ÷ distance</div></div>
+          <div style="font-size:13px;color:var(--ink2);line-height:1.45;text-wrap:pretty">Total energy ÷ trip distance gives kWh per km. Cost = grid electricity × ₹{{ operating.tariff }}/kWh, or litres × ₹{{ operating.dieselPrice }}/L.</div>
         </div>
       </div>
     </section>
@@ -466,6 +471,7 @@ class Component extends DCLogic {
   hdrRef=React.createRef();
   measure=()=>{const el=this.hdrRef.current;if(!el)return;const hh=Math.round(el.getBoundingClientRect().height);if(hh!==this.state.hdrH)this.setState({hdrH:hh})};
   componentDidMount(){
+    this.onScenario=()=>this.forceUpdate();window.addEventListener('tat-scenario-change',this.onScenario);
     try{const s=JSON.parse(localStorage.getItem(LS_KEY)||'null');if(s&&s.trips&&s.trips.length){this.custom=s.trips;this.setState({src:s.meta})}}catch(e){}
     try{const th=localStorage.getItem(TH_KEY);if(th){this.applyTheme(th);this.setState({theme:th})}}catch(e){}
     if(!window.TAT_TRIPS){this.iv=setInterval(()=>{if(window.TAT_TRIPS){clearInterval(this.iv);this.forceUpdate()}},60)}
@@ -480,7 +486,7 @@ class Component extends DCLogic {
     window.addEventListener('dragenter',this.onDE);window.addEventListener('dragleave',this.onDL);window.addEventListener('dragover',this.onDO);window.addEventListener('drop',this.onDrop);window.addEventListener('keydown',this.onKey);
   }
   componentDidUpdate(){document.body.style.overflow=this.state.sheet?'hidden':''}
-  componentWillUnmount(){if(this.ro)this.ro.disconnect();window.removeEventListener('resize',this.measure);clearInterval(this.iv);cancelAnimationFrame(this.raf);document.body.style.overflow='';['dragenter','dragleave','dragover','drop','keydown'].forEach((n,i)=>window.removeEventListener(n,[this.onDE,this.onDL,this.onDO,this.onDrop,this.onKey][i]))}
+  componentWillUnmount(){window.removeEventListener("tat-scenario-change",this.onScenario);if(this.ro)this.ro.disconnect();window.removeEventListener('resize',this.measure);clearInterval(this.iv);cancelAnimationFrame(this.raf);document.body.style.overflow='';['dragenter','dragleave','dragover','drop','keydown'].forEach((n,i)=>window.removeEventListener(n,[this.onDE,this.onDL,this.onDO,this.onDrop,this.onKey][i]))}
   applyTheme(t){const r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t)}
   setTheme(t){this.applyTheme(t);try{localStorage.setItem(TH_KEY,t)}catch(e){}this.setState({theme:t})}
   async loadFile(f){
@@ -506,13 +512,14 @@ class Component extends DCLogic {
   }
   stats(T,c){const rows=T.filter(t=>t.u===1&&(c==='All'||t.cor===c));const ev=rows.filter(t=>t.type==='EV'),di=rows.filter(t=>t.type==='Diesel');return{rows,ev,di,A:agg(ev),B:agg(di)}}
   renderVals(){
-    const T0=this.custom||window.TAT_TRIPS||[];
+    const T0=TATScenario.trips(this.custom||window.TAT_TRIPS||[]);
+    const operating=TATScenario.options().energy;
     const CORS=corList(T0);
     const strict=!!this.state.strict,hasCls=T0.some(t=>t.cls);
     const T=strict?T0.filter(t=>t.cls==='STRICT').map(t=>({...t,u:1})):T0;
     const cor=CORS.includes(this.state.cor)?this.state.cor:'All',M=metaOf(cor,T0);
     const src=this.state.src,err=this.state.err,loading=!!this.state.loading;
-    const srcText=err?'⚠ '+err:loading?'Reading workbook…':src?'Updated from '+src.name+' · latest trip '+dLabel(src.latest)+(src.skipped?' · '+src.skipped+' rows skipped':''):(window.TAT_TRIPS_META?'Auto-updated from GitHub · data '+TAT_TRIPS_META.data_version+' · '+String(TAT_TRIPS_META.generated_utc||'').slice(0,10):'Built-in data')+' · drop an updated .xlsx anywhere to refresh';
+    const srcText=err?'⚠ '+err:loading?'Reading workbook…':src?'Updated from '+src.name+' · latest trip '+dLabel(src.latest)+(src.skipped?' · '+src.skipped+' rows skipped':''):(window.TAT_TRIPS_META?'Auto-updated from GitHub · data '+TAT_TRIPS_META.data_version+' · '+String(TAT_TRIPS_META.generated_utc||'').slice(0,10):'Built-in data')+(TATScenario.custom?' · Custom operating assumptions':' · Project assumptions');
     const {rows,ev,di,A,B}=this.stats(T,cor);ev.sort(chrono);di.sort(chrono);
     const saving=B.sec?(1-A.sec/B.sec)*100:0;
     const target={evSec:A.sec,diSec:B.sec,saving,ratio:A.sec?B.sec/A.sec:0,evCpk:A.cpk,diCpk:B.cpk,evPt:A.pt*100,diPt:B.pt*100,saved100:(B.sec-A.sec)*100,km:sum(rows,'km'),chg:A.chg,evSpd:A.spd,diSpd:B.spd,litres:B.L,kmL:B.kmL,evTat:A.tat,diTat:B.tat};
@@ -594,8 +601,8 @@ class Component extends DCLogic {
     if(evDirs.length>=2){const hi=evDirs.reduce((a,b)=>b.a.sec>a.a.sec?b:a),lo=evDirs.reduce((a,b)=>b.a.sec<a.a.sec?b:a);dirHint=dirShort(hi.dn)+' takes '+Math.round((hi.a.sec/lo.a.sec-1)*100)+'% more energy than '+dirShort(lo.dn).replace('To ','to ')+' on the electric bus'+(cor==='All'?' — the biggest gap across corridors.':' — mostly the climb.')}
     const topLg=lgAll.filter(x=>x.s.A.n&&x.s.B.n).sort((a,b)=>b.sv-a.sv)[0];
     const hints={
-      chart:best?'Most efficient electric trip here: '+best.id+' on '+dLabel(best.date)+' at '+best.sec.toFixed(2)+' kWh/km.'+(worst?' Thirstiest diesel run: '+worst.id+' at '+worst.sec.toFixed(2)+'.':''):'No electric trips in this selection.',
-      energy:A.n?'AC and accessories take '+Math.round(A.aux/((A.prop+A.aux)||1)*100)+'% of the electric bus\'s energy — the biggest lever after driving itself. Braking gives back '+Math.round(A.regen/((A.prop+A.aux)||1)*100)+'%.':'No electric trips in this selection.',
+      chart:best?'Most efficient electric trip here: '+best.id+' on '+dLabel(best.date)+' at '+best.sec.toFixed(2)+' kWh/km.'+(worst?' Highest diesel energy use: '+worst.id+' at '+worst.sec.toFixed(2)+'.':''):'No electric trips in this selection.',
+      energy:A.n?'AC and accessories take '+Math.round(A.aux/((A.prop+A.aux)||1)*100)+'% of the electric bus\'s energy — the largest component after propulsion. Braking gives back '+Math.round(A.regen/((A.prop+A.aux)||1)*100)+'%.':'No electric trips in this selection.',
       cost:A.n?'Over '+inr(A.rawKm)+' electric km, energy cost ₹'+inr((B.cpk-A.cpk)*A.rawKm)+' less than diesel would have.':'No electric trips in this selection.',
       league:topLg?'Biggest saving on '+metaOf(topLg.c,T0).label+' — the electric bus uses '+Math.round(topLg.sv)+'% less energy there.':'',
       tat:A.n?'Charging adds about '+Math.round(A.chg)+' min to each electric trip. Leave it out and the electric bus is '+Math.abs(Math.round(drive))+' min '+(drive<=0?'faster':'slower')+' than diesel.':'No electric trips in this selection.',
@@ -638,7 +645,7 @@ class Component extends DCLogic {
       const D={
         ev:{kicker:'Electric bus',title:'Energy per km',aLabel:'Electric',aVal:k.evSec+' kWh',bLabel:'Diesel',bVal:k.diSec+' kWh',explain:'How much energy the electric bus needs to cover one kilometre. Lower is better — it\'s the clearest single measure of efficiency.',formula:'energy used (kWh) ÷ distance (km)',val:x=>x.sec,fmt:v=>v.toFixed(2)+' kWh'},
         di:{kicker:'Diesel bus',title:'Energy per km',aLabel:'Diesel',aVal:k.diSec+' kWh',bLabel:'Electric',bVal:k.evSec+' kWh',explain:'Litres of diesel burned are converted to kWh (about '+kwhL.toFixed(1)+' kWh per litre) so both buses are compared on the same scale.',formula:'litres × '+kwhL.toFixed(1)+' kWh ÷ km',val:x=>x.sec,fmt:v=>v.toFixed(2)+' kWh'},
-        cost:{kicker:'Both buses',title:'Energy cost per km',aLabel:'Electric',aVal:'₹'+k.evCpk,bLabel:'Diesel',bVal:'₹'+k.diCpk,explain:'What the energy for one kilometre costs: electricity at ₹9.5 per kWh, diesel at ₹92 per litre. Maintenance and staff are not included.',formula:'energy cost (₹) ÷ distance (km)',val:x=>x.cpk,fmt:v=>'₹'+v.toFixed(1)},
+        cost:{kicker:'Both buses',title:'Energy cost per km',aLabel:'Electric',aVal:'₹'+k.evCpk,bLabel:'Diesel',bVal:'₹'+k.diCpk,explain:'What the energy for one kilometre costs, using the applied electricity tariff and diesel price. Maintenance and staff are not included.',formula:'energy cost (₹) ÷ distance (km)',val:x=>x.cpk,fmt:v=>'₹'+v.toFixed(1)},
         save:{kicker:'Electric vs diesel',title:'Energy saving',aLabel:'Less energy',aVal:k.saving+'%',bLabel:'Diesel uses',bVal:k.ratio+'× more',explain:'How much less energy the electric bus uses than diesel over the same routes. Most of the gap comes from the electric drivetrain wasting far less energy as heat.',formula:'1 − electric kWh/km ÷ diesel kWh/km',val:x=>x.sec,fmt:v=>v.toFixed(2)+' kWh'}
       }[sh.id];
       if(D){
@@ -656,6 +663,7 @@ class Component extends DCLogic {
     }
 
     return{
+      operating,
       hdrRef:this.hdrRef,tabTop:(this.state.hdrH||72)+8,
       k,corridors,corSeg,themes,thSeg,tabs,tabSeg,corLabel:M.label,corSub:M.sub,
       isEnergy:tab==='energy',isTat:tab==='tat',isTrips:tab==='trips',isMethod:tab==='method',

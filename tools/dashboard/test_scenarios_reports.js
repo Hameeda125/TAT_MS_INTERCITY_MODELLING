@@ -1,0 +1,37 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const site=path.resolve(process.argv[2]||'site'),out=path.resolve(process.argv[3]||'build/report-test');
+const ctx={self:{},window:{}};
+vm.runInNewContext(fs.readFileSync(path.join(site,'data/model_bundle.js'),'utf8'),ctx);
+vm.runInNewContext(fs.readFileSync(path.join(site,'data/trips.js'),'utf8'),ctx);
+global.TAT_BUNDLE=ctx.self.TAT_BUNDLE;global.TAT=require('../../dashboard/tat_estimator.js');
+global.XLSX=require('xlsx');global.jspdf=require('jspdf');
+require('../../dashboard/scenario.js');require('../../dashboard/reports.js');
+const S=global.TATScenario,R=global.TATReports;
+const rows=TAT.readWorkbook(XLSX,fs.readFileSync(path.join(site,'test_gps_sample.csv'))).rows;
+const base=TAT.estimateRows(rows,{scope:'COMBINED',...S.options()});
+assert.equal(base.eEv.cost,TAT.energy('EV',base.ev.t,base.ev.d,base.route.netElev).cost);
+S.set({...S.defaults(),tariff:19});
+const costly=TAT.estimateRows(rows,{scope:'COMBINED',...S.options()});
+assert.ok(Math.abs(costly.eEv.cost-base.eEv.cost*2)<1e-8);
+assert.equal(costly.eIce.cost,base.eIce.cost);assert.equal(costly.ev.tat,base.ev.tat);
+S.set({...S.defaults(),pax:80});
+const loaded=TAT.estimateRows(rows,{scope:'COMBINED',...S.options()});
+assert.ok(loaded.eEv.kWh>base.eEv.kWh);assert.equal(loaded.ev.tat,base.ev.tat);
+S.set({...S.defaults(),batteryKWh:90,chargerKW:60,tariff:15,pax:60});
+const changed=TAT.estimateRows(rows,{scope:'COMBINED',...S.options()});changed.file='sample_trip.csv';
+assert.ok(changed.charging.minutes>base.charging.minutes);assert.ok(changed.ev.tat>base.ev.tat);
+for(const bad of [{pax:2.5},{tariff:''},{chargingEff:0},{batteryKWh:-1},{tariff:Infinity}]){
+  assert.throws(()=>S.set({...S.defaults(),...bad}));
+}
+const originals=ctx.window.TAT_TRIPS, before=JSON.stringify(originals), revised=S.trips(originals);
+assert.notEqual(revised[0].cost,originals[0].cost);assert.deepEqual(revised[0].t,originals[0].t);assert.equal(JSON.stringify(originals),before);
+const report=R.build(changed);assert.ok(report.warnings.some(w=>w.includes('STALE')));
+assert.equal(report.assumptions.find(r=>r[0]==='energy.tariff')[1],15);
+assert.equal(report.summary.find(r=>r[0]==='Energy cost (INR)')[2],Math.round(changed.eEv.cost*10000)/10000);
+fs.mkdirSync(out,{recursive:true});XLSX.writeFile(R.workbook(report),path.join(out,'trip-report.xlsx'));
+const read=XLSX.readFile(path.join(out,'trip-report.xlsx'));
+assert.equal(read.SheetNames.length,4);assert.ok(read.Sheets.Assumptions);
+fs.writeFileSync(path.join(out,'trip-report.pdf'),Buffer.from(R.pdf(report).output('arraybuffer')));
+S.set(null);assert.equal(S.trips(originals),originals);
+assert.equal(TAT.estimateRows(rows,{scope:'COMBINED',...S.options()}).eEv.cost,base.eEv.cost);
+console.log('PASS: price/load/charging effects, invalid-input rejection, immutable source trips, reset, PDF and Excel export');

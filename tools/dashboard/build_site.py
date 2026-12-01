@@ -35,6 +35,9 @@ def main() -> None:
     package = Path(__file__).resolve().parents[2] / 'node_modules' / 'xlsx'
     shutil.copy2(package / 'dist/xlsx.full.min.js', a.out / 'xlsx.full.min.js')
     shutil.copy2(package / 'LICENSE', a.out / 'SheetJS-LICENSE.txt')
+    pdf_package = package.parent / 'jspdf'
+    shutil.copy2(pdf_package / 'dist/jspdf.umd.min.js', a.out / 'jspdf.umd.min.js')
+    shutil.copy2(pdf_package / 'LICENSE', a.out / 'jsPDF-LICENSE.txt')
     for f in a.dashboard.iterdir():
         if f.is_file():
             if f.suffix == '.html':
@@ -42,6 +45,11 @@ def main() -> None:
                 for name in REQUIRED_DATA[:2]:
                     digest = hashlib.sha256((a.data / name).read_bytes()).hexdigest()[:12]
                     text = text.replace('data/' + name, 'data/' + name + '?v=' + digest)
+                assets = list(a.dashboard.glob('*.js')) + list(a.dashboard.glob('*.css')) + [a.out / 'jspdf.umd.min.js', a.out / 'xlsx.full.min.js']
+                for asset in assets:
+                    digest = hashlib.sha256(asset.read_bytes()).hexdigest()[:12]
+                    for prefix in ['', './']:
+                        text = text.replace('"' + prefix + asset.name + '"', '"' + prefix + asset.name + '?v=' + digest + '"')
                 (a.out / f.name).write_text(text, encoding='utf-8')
             else:
                 shutil.copy2(f, a.out / f.name)

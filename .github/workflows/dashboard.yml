@@ -42,7 +42,10 @@ jobs:
         run: python tools/dashboard/build.py --part1 ../TAT_MS_INTERCITY --out ../site
       - name: Verify inference and data contract
         working-directory: TAT_MS_INTERCITY_MODELLING
-        run: node tools/dashboard/test_dashboard.js ../site
+        run: |
+          node tools/dashboard/test_dashboard.js ../site
+          node tools/dashboard/test_live_update.js
+          node tools/dashboard/test_scenarios_reports.js ../site
       - name: Verify browser matches original PyTorch checkpoints
         working-directory: TAT_MS_INTERCITY_MODELLING
         run: |

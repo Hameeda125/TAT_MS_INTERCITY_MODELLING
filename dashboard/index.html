@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TAT — EV vs Diesel Bus</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+
+
 <script src="data/model_bundle.js"></script>
 <style>
 :root{--bg:#f2f2ef;--card:#fff;--card2:#f4f5f2;--ink:#1d1f1e;--ink2:#5a605c;--line:#e4e6e2;--ev:#3f7d55;--ev-soft:#e3efe6;--ev-ink:#2d6542;--warn:#c0612f;--warn-soft:#f8e7dc;--warn-ink:#8a3b25;--ok:#3f7d55}
@@ -13,36 +13,45 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;line-height:1.45}
 .wrap{max-width:1120px;margin:0 auto;padding:28px clamp(14px,3vw,32px) 48px}
-h1{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:clamp(30px,4.4vw,48px);line-height:1.05;margin:6px 0 10px;letter-spacing:-.02em}
+h1{font-family:'Segoe UI',system-ui,sans-serif;font-weight:600;font-size:clamp(30px,4.4vw,48px);line-height:1.05;margin:6px 0 10px;letter-spacing:-.02em}
 h1 em{font-style:normal;color:var(--ev)}
 .lead{color:var(--ink2);max-width:640px;font-size:16px;margin:0 0 22px}
-.pill{display:inline-flex;align-items:center;gap:8px;background:var(--ev-soft);color:var(--ev-ink);font-weight:600;font-size:13px;padding:6px 12px;border-radius:999px}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--ev-soft);color:var(--ev-ink);font-weight:600;font-size:13px;padding:6px 12px;border-radius:6px}
 .pill.warn{background:var(--warn-soft);color:var(--warn-ink)}
 .dot{width:8px;height:8px;border-radius:50%;background:currentColor}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:8px}
-a.card{display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;transition:transform .15s,box-shadow .15s;min-height:190px}
+a.card{display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:22px;transition:transform .15s,box-shadow .15s;min-height:190px}
 a.card:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,0,0,.08)}
 .num{font-size:12px;color:var(--ink2);font-weight:600}
-.card h2{font-family:'Bricolage Grotesque',sans-serif;font-size:24px;margin:0;font-weight:800;letter-spacing:-.01em}
+.card h2{font-family:'Segoe UI',system-ui,sans-serif;font-size:24px;margin:0;font-weight:600;letter-spacing:-.01em}
 .card p{margin:0;color:var(--ink2);font-size:14px}
 .go{margin-top:auto;font-weight:600;color:var(--ev-ink);font-size:14px}
 .facts{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
 .fact{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px;color:var(--ink2)}
 .fact b{color:var(--ink)}
 footer{margin-top:28px;font-size:12px;color:var(--ink2)}
+
+.wrap{max-width:1050px;padding-top:42px}h1{font-size:clamp(32px,4vw,46px);font-weight:600;margin:8px 0 18px;letter-spacing:-.025em}
+.eyebrow{font-size:14px;letter-spacing:.02em;margin:28px 0 0;color:var(--ink2)}
+.lead{max-width:760px;line-height:1.65}.pill{border-radius:4px;padding:6px 10px;font-weight:500}.dot{display:none}
+.grid{display:block;margin-top:28px;border-top:1px solid var(--line)}
+a.card{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;min-height:0;padding:26px 0;display:grid;grid-template-columns:240px 1fr 150px;align-items:baseline;gap:24px}
+.card h2{font-size:21px;font-weight:600}.card p{font-size:15px}.go{font-size:14px;text-align:right}.fact{background:transparent;border:0;border-right:1px solid var(--line);border-radius:0;padding:0 16px 0 0;font-size:14px}.facts{gap:16px}.card:hover h2{text-decoration:underline;text-underline-offset:5px}
+@media(max-width:700px){a.card{grid-template-columns:1fr;gap:10px}.go{text-align:left}.facts{line-height:1.8}}
 </style>
 <script defer src="live-update.js"></script>
+<link rel="stylesheet" href="study.css">
 </head>
 <body>
 <div class="wrap">
   <span class="pill" id="status"><span class="dot"></span><span id="statusText">Loading…</span></span>
-  <h1>How long would an <em>electric</em> bus take on this trip?</h1>
-  <p class="lead">CoEZET, IIT Madras · EV vs diesel intercity bus study. These pages rebuild themselves from the project's GitHub repositories every time new trips or models are pushed.</p>
+  <p class="eyebrow">CoEZET · IIT Madras</p><h1>Intercity bus study</h1>
+  <p class="lead">Journey time, energy and operating cost across the Chennai–Pondicherry and Chennai–Bengaluru corridors. Measured diesel trips, modelled electric equivalents.</p>
   <div class="facts" id="facts"></div>
   <div class="grid">
-    <a class="card" href="estimator.html"><span class="num">01</span><h2>EV TAT Estimator</h2><p>Drop in a diesel bus's raw GPS log and get the electric equivalent — time on route phase by phase, charging, energy and cost.</p><span class="go">Open the estimator →</span></a>
-    <a class="card" href="energy.html"><span class="num">02</span><h2>Energy Dashboard</h2><p>Every measured trip: energy per km, cost and time on route for electric and diesel buses, by corridor and direction.</p><span class="go">Open the dashboard →</span></a>
-    <a class="card" href="checks.html"><span class="num">03</span><h2>Model health</h2><p>How accurate each estimation method is on today's data, whether the saved models are up to date, and data-quality checks.</p><span class="go">Open model health →</span></a>
+    <a class="card" href="estimator.html"><h2>EV TAT Estimator</h2><p>Start with a diesel GPS file. Adjust operating assumptions, compare the predicted electric trip and export a report.</p><span class="go">Estimate a trip</span></a>
+    <a class="card" href="energy.html"><h2>Energy Dashboard</h2><p>Explore the recorded trip pairs by corridor and direction. Compare energy estimates using your operating assumptions.</p><span class="go">Explore trip data</span></a>
+    <a class="card" href="checks.html"><h2>Model health</h2><p>Check model freshness, validation results and the limitations of the current dataset.</p><span class="go">Review the model</span></a>
   </div>
   <footer id="foot"></footer>
 </div>
