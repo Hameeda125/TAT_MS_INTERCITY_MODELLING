@@ -62,3 +62,54 @@ nav [aria-current=page]{border-bottom:2px solid var(--ev);padding:4px 0}
 .duration-plot figcaption{font-weight:600;margin-bottom:16px}.duration-plot small,.duration-plot p{font-weight:400;color:var(--ink2);font-size:13px}.duration-plot small{margin-left:8px}
 .duration-row{display:grid;grid-template-columns:168px minmax(48px,1fr) 64px;gap:16px;align-items:center;font-size:13px;margin:12px 0}.duration-row strong{text-align:right}.duration-track{background:var(--card2);border-left:1px solid var(--line)}.duration-track i{display:block;height:12px;border-radius:0 2px 2px 0}.duration-plot p{margin:16px 0 0}
 @media(max-width:600px){.duration-row{grid-template-columns:minmax(0,1fr) auto;gap:4px}.duration-track{grid-row:2;grid-column:1/-1}.duration-plot{padding:12px}}
+
+/* First-use guidance and recorded corridor comparisons */
+.start-links, .result-links, .corr-tools, .route-buttons, .route-plot figcaption {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:12px 20px;
+  font-size:14px;
+}
+.start-links a, .result-links a { color:var(--ev-ink); text-underline-offset:4px }
+.welcome .text-action { font-weight:600 }
+.first-guide, .data-table { margin-top:16px; border-top:1px solid var(--line); font-size:14px }
+.first-guide summary, .data-table summary { cursor:pointer; font-weight:600; padding:12px 0 }
+.first-guide ol { padding-left:20px; margin:0; color:var(--ink2) }
+.first-guide li + li { margin-top:8px }
+.corr-tools { justify-content:space-between; margin:8px 0 20px }
+.route-buttons { gap:4px; background:var(--card2); padding:4px; border-radius:8px }
+.route-buttons button {
+  border:1px solid transparent;
+  padding:6px 12px;
+  background:transparent;
+  color:var(--ink2);
+  cursor:pointer;
+  border-radius:5px;
+  font-size:13px;
+}
+.route-buttons button:hover { color:var(--ev-ink); background:var(--ev-soft) }
+.route-buttons button[aria-pressed=true] { background:var(--card); border-color:var(--line); color:var(--ev-ink); font-weight:600 }
+.route-plot { margin:0; font-size:13px }
+.route-plot figcaption { margin-bottom:12px }
+.route-plot figcaption strong { margin-right:auto }
+.route-plot figcaption span::before {
+  content:"";
+  display:inline-block;
+  width:16px;
+  height:8px;
+  background:var(--di);
+  margin-right:8px;
+}
+.route-plot figcaption span:last-child::before { background:var(--ev) }
+.route-line { display:grid; align-items:center; grid-template-columns: minmax(192px,24%) 1fr; gap:12px; padding:8px 0; border-top:1px solid var(--line) }
+.route-line:hover { background:var(--card2) }
+.tracks { margin-right:72px; border-left:1px solid var(--line) }
+.route-bar { display:flex; gap:8px; align-items:center; height:20px; white-space:nowrap }
+.route-bar i { height:10px; flex-shrink:0; border-radius:0 2px 2px 0 }
+.route-bar b { font-size:12px; font-weight:550 }
+@media(max-width:740px){
+  .route-line { grid-template-columns:1fr; gap:4px }
+  .route-plot figcaption strong { flex-basis:100% }
+  .route-buttons button { padding:6px 8px }
+}

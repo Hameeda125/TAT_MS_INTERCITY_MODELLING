@@ -144,8 +144,16 @@ select option{background:var(--card);color:var(--ink)}
     <section id="estimate" style="background:var(--card);border-radius:6px;padding:18px 22px 22px;display:flex;flex-direction:column;gap:14px;min-width:0;box-shadow:0 1px 0 var(--line)">
       <sc-if value="{{ est.empty }}" hint-placeholder-val="{{ true }}">
       <div class="intake">
-        <div><h2>Trip analysis</h2><p>Compare a measured diesel journey with its electric equivalent. Estimate turnaround time, charging and energy from a GPS recording.</p>
+        <div class="welcome"><h2>Diesel to electric</h2>
+        <p>Upload one diesel GPS file per journey to estimate electric turnaround time (TAT), charging and energy use.</p>
+        <div class="start-links">
         <button class="text-action" onClick="{{ est.sample }}">Try a sample trip</button>
+        <a href="test_gps_sample.csv" download="test_gps_sample.csv">Download sample CSV</a></div>
+        <details class="first-guide"><summary>First trip? Start here</summary>
+          <ol><li><b>Check your file.</b> Use timestamp, latitude, longitude and speed in km/h. The sample CSV shows the column names and date format. Files are processed in your browser.</li>
+          <li><b>Review operating assumptions.</b> Expand the panel above to set passenger load, battery capacity, charger power and prices. Apply changes to recalculate.</li>
+          <li><b>Read the comparison.</b> Diesel times come from GPS. Electric times are predictions. Energy is calculated from driving phases. Check distance warnings before downloading a PDF or Excel report.</li></ol>
+        </details>
         <sc-if value="{{ est.any }}"><button class="text-action" onClick="{{ est.clear }}">Clear files</button></sc-if></div>
         <label class="drop-field" onDragEnter="{{ est.onOver }}" onDragOver="{{ est.onOver }}" onDragLeave="{{ est.onLeave }}" onDrop="{{ est.onDrop }}" style="border-color:{{ est.dzLine }}">
           <strong>{{ est.dzTitle }}</strong><small>CSV, XLS or XLSX · Multiple trips supported</small>
@@ -189,6 +197,7 @@ select option{background:var(--card);color:var(--ink)}
 
       <sc-if value="{{ est.has }}" hint-placeholder-val="{{ false }}">
         <sc-if value="{{ es.warning }}" hint-placeholder-val="{{ false }}"><div class="qc-warning" role="status">{{ es.warning }}</div></sc-if>
+        <nav class="result-links" aria-label="Selected trip sections"><a href="#duration">Journey time</a><a href="#phases">Driving phases</a><a href="#energy-result">Energy and cost</a><a href="#recorded">Recorded corridors</a></nav>
         <details class="report-menu" aria-label="Trip report">
           <summary>Download report</summary><p>{{ es.exportNote }}</p>
           <button disabled="{{ es.exportDisabled }}" onClick="{{ es.exportPdf }}">Download PDF</button>
@@ -214,7 +223,7 @@ select option{background:var(--card);color:var(--ink)}
               </div>
               <div style="display:flex;gap:14px;font-size:12px;color:var(--ink2);align-items:center;flex-wrap:wrap"><span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:var(--di)"></span>Diesel (measured)</span><span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:var(--ev)"></span>Electric (predicted)</span></div>
             </div>
-            <figure class="duration-plot"><figcaption>Journey duration <small>hours and minutes</small></figcaption>
+            <figure id="duration" class="duration-plot"><figcaption>Journey duration <small>hours and minutes</small></figcaption>
               <sc-for list="{{ es.durationRows }}" as="row"><div class="duration-row" title="{{ row.tip }}"><span>{{ row.label }}</span><div class="duration-track"><i style="width:{{ row.width }}%;background:{{ row.color }}"></i></div><strong>{{ row.value }}</strong></div></sc-for>
               <p>EV − diesel with charging <b>{{ es.wcVal }}</b> · without charging <b>{{ es.woVal }}</b></p>
             </figure>
@@ -229,7 +238,7 @@ select option{background:var(--card);color:var(--ink)}
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:stretch">
               <div style="flex:3 1 520px;min-width:0;background:var(--card);border-radius:6px;padding:18px 18px 12px;display:flex;flex-direction:column;gap:8px">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:14px">Phase by phase</b><span style="font-size:11px;color:var(--ink2)">minutes · hover or tap a phase for details</span></div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b id="phases" style="font-size:14px">Phase by phase</b><span style="font-size:11px;color:var(--ink2)">minutes · hover or tap a phase for details</span></div>
                 <div style="display:flex;min-width:0">
                   <div style="position:relative;flex:0 0 40px;height:280px"><sc-for list="{{ es.wAxis }}" as="t" hint-placeholder-count="5"><span style="position:absolute;right:8px;top:{{ t.y }}%;transform:translateY(-50%);font-size:11px;color:var(--ink2);font-variant-numeric:tabular-nums">{{ t.v }}</span></sc-for></div>
                   <div style="flex:1;min-width:0;overflow-x:auto"><div style="min-width:480px;display:flex;flex-direction:column;gap:8px">
@@ -288,7 +297,7 @@ select option{background:var(--card);color:var(--ink)}
 
 
           <sc-if value="{{ es.tEn }}" hint-placeholder-val="{{ true }}">
-          <div style="display:flex;flex-direction:column;gap:16px;animation:appleIn .9s cubic-bezier(.16,1,.3,1) .26s both">
+          <div id="energy-result" style="display:flex;flex-direction:column;gap:16px;animation:appleIn .9s cubic-bezier(.16,1,.3,1) .26s both">
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px">
               <sc-for list="{{ es.enCards }}" as="c" hint-placeholder-count="5">
                 <div title="{{ c.tip }}" style="background:{{ c.bg }};color:{{ c.fg }};border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:3px;min-width:0;box-shadow:0 0 0 1px var(--line)"><span style="font-size:12px;font-weight:600;opacity:.85">{{ c.label }}</span><span style="font-size:24px;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums">{{ c.value }}</span><span style="font-size:12px;opacity:.85">{{ c.sub }}</span></div>
@@ -352,11 +361,25 @@ select option{background:var(--card);color:var(--ink)}
       </sc-if>
     </section>
 
-    <section class="corridors"><div class="section-head"><div><h2>Recorded corridor performance</h2><p>Average recorded trip times by direction. Energy intensity is calculated from the recorded driving phases.</p></div><a href="energy.html">Explore recorded trips →</a></div>
+    <section class="corridors" id="recorded"><div class="section-head"><div><h2>Recorded corridor performance</h2><p>Average recorded times include charging. Energy uses the active operating assumptions.</p></div><a href="energy.html">Explore recorded trips →</a></div>
+      <div class="corr-tools">
+        <div class="route-buttons" role="group" aria-label="Filter by corridor">
+          <sc-for list="{{ corridors }}" as="route"><button aria-pressed="{{ route.active }}" onClick="{{ route.pick }}" title="{{ route.full }}">{{ route.label }}</button></sc-for>
+        </div>
+        <div class="route-buttons" role="group" aria-label="Comparison metric">
+          <sc-for list="{{ metrics }}" as="metric"><button aria-pressed="{{ metric.active }}" onClick="{{ metric.pick }}">{{ metric.label }}</button></sc-for>
+        </div>
+      </div>
+      <figure class="route-plot"><figcaption><strong>{{ comparisonTitle }}</strong><span>Diesel</span><span>Electric</span></figcaption>
+        <sc-for list="{{ comparison }}" as="line"><div class="route-line"><div>{{ line.direction }}</div>
+          <div class="tracks"><sc-for list="{{ line.bars }}" as="bar"><div class="route-bar" title="{{ bar.tip }}" aria-label="{{ bar.tip }}"><i style="width:{{ bar.width }}%;background:{{ bar.color }}"></i><b>{{ bar.value }}</b></div></sc-for></div>
+        </div></sc-for>
+      </figure>
+      <details class="data-table" open><summary>Direction details</summary>
       <div class="scroll-table" tabindex="0" aria-label="Corridor comparison"><div role="table" aria-label="Recorded trips by direction">
       <div role="row" class="corr-row labels"><span role="columnheader">Direction</span><span role="columnheader">Trips EV / diesel</span><span role="columnheader">Diesel TAT</span><span role="columnheader">EV TAT</span><span role="columnheader">EV charging</span><span role="columnheader">EV − diesel</span><span role="columnheader">EV / diesel kWh/km</span></div>
       <sc-for list="{{ tatRows }}" as="r"><div role="row" class="corr-row"><strong role="cell">{{ r.dir }}</strong><span role="cell">{{ r.n }}</span><span role="cell">{{ r.di }}</span><span role="cell">{{ r.ev }}</span><span role="cell">{{ r.chg }}</span><span role="cell" style="color:{{ r.gc }}">{{ r.gap }}</span><span role="cell">{{ r.evRate }} / {{ r.dieselRate }}</span></div></sc-for>
-      </div></div></section>
+      </div></div></details></section>
     <footer style="display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--ink2);padding:6px 6px 14px;border-top:1px solid var(--line);margin-top:4px;text-wrap:pretty">
       <sc-if value="{{ est.has }}" hint-placeholder-val="{{ false }}">
         <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding-top:8px">
@@ -737,7 +760,7 @@ class Component extends DCLogic {
       };
     }
     const MI=(window.TAT&&TAT.MODEL_INFO)||{scopes:{},accuracy:{}};const cA=MI.accuracy.COMBINED||{};
-    return{est,es,model:{foot:'EV TAT estimator · prediction: '+(MI.methodLabel||'FULL_DL deep-learning model')+' · charging: charging_time.py rule · energy, cost and CO₂: TAT pipeline physics model'+(MI.dataVersion?' · data '+MI.dataVersion+', rebuilt '+String(MI.built||'').slice(0,10)+(MI.dlStatus==='STALE'?' · model trained on older data':''):''),chip:'Model: '+(MI.short||'FULL_DL')+' · '+(MI.scopes.COMBINED||45)+' pairs · median error '+Math.round(cA.medAE||0)+' min'+(MI.dlStatus==='STALE'?' · Retraining needed':''),tip:MI.model||'',pairs:MI.scopes.COMBINED||45},showOverlay:!!this.state.dragging&&!(this.state.dzOver&&ok.length===0)};
+    return{est,es,model:{foot:'EV TAT estimator · prediction: '+(MI.methodLabel||'FULL_DL deep-learning model')+' · charging: charging_time.py rule · energy, cost and CO₂: TAT pipeline physics model'+(MI.dataVersion?' · data '+MI.dataVersion+', rebuilt '+String(MI.built||'').slice(0,10)+(MI.dlStatus==='STALE'?' · model trained on older data':''):''),chip:'Model: '+(MI.short||'FULL_DL')+' · '+(MI.scopes.COMBINED??'—')+' pairs'+(Number.isFinite(cA.medAE)?' · median absolute error '+Math.round(cA.medAE)+' min':'')+(MI.dlStatus==='STALE'?' · Retraining needed':''),tip:MI.model||'',pairs:MI.scopes.COMBINED||45},showOverlay:!!this.state.dragging&&!(this.state.dzOver&&ok.length===0)};
   }
   applyTheme(t){const r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t)}
   setTheme(t){this.applyTheme(t);try{localStorage.setItem(TH_KEY,t)}catch(e){}this.setState({theme:t})}
@@ -764,7 +787,7 @@ class Component extends DCLogic {
   }
   stats(T,c){const rows=T.filter(t=>t.u===1&&(c==='All'||t.cor===c));const ev=rows.filter(t=>t.type==='EV'),di=rows.filter(t=>t.type==='Diesel');return{rows,ev,di,A:agg(ev),B:agg(di)}}
   renderVals(){
-    const T0=this.custom||window.TAT_TRIPS||[];
+    const T0=TATScenario.trips(this.custom||window.TAT_TRIPS||[]);
     const CORS=corList(T0);
     const strict=!!this.state.strict,hasCls=T0.some(t=>t.cls);
     const T=strict?T0.filter(t=>t.cls==='STRICT').map(t=>({...t,u:1})):T0;
@@ -780,7 +803,7 @@ class Component extends DCLogic {
     const k={evSec:S.evSec.toFixed(2),diSec:S.diSec.toFixed(2),saving:Math.round(S.saving),ratio:S.ratio.toFixed(1),evCpk:S.evCpk.toFixed(2),diCpk:S.diCpk.toFixed(2),evPt:Math.round(S.evPt),diPt:Math.round(S.diPt),saved100:Math.round(S.saved100),kmK:(S.km/1000).toFixed(1),chg:Math.round(S.chg),evSpd:S.evSpd.toFixed(1),diSpd:S.diSpd.toFixed(1),litres:inr(S.litres),kmL:S.kmL.toFixed(2),evTat:hm(S.evTat),diTat:hm(S.diTat),evMov:Math.round(S.evMov),diMov:Math.round(S.diMov)};
 
     const corSeg=seg(CORS.length,CORS.indexOf(cor));
-    const corridors=CORS.map(c=>{const m=metaOf(c,T0);return{label:m.short,full:m.label,pick:()=>this.select(c),fg:c===cor?'var(--ink)':'var(--ink2)'}});
+    const corridors=CORS.map(c=>{const m=metaOf(c,T0);return{active:String(c===cor),label:m.short,full:m.label,pick:()=>this.select(c),fg:c===cor?'var(--ink)':'var(--ink2)'}});
     const TH=[['auto','Auto'],['light','Light'],['dark','Dark']],th=this.state.theme;
     const thSeg=seg(3,TH.findIndex(x=>x[0]===th));
     const themes=TH.map(([id,label])=>({label,pick:()=>this.setTheme(id),fg:id===th?'var(--ink)':'var(--ink2)'}));
@@ -881,7 +904,7 @@ class Component extends DCLogic {
 
     const lf=CORS.includes(this.state.league)?this.state.league:'All';
     const lgSeg=seg(CORS.length,CORS.indexOf(lf));
-    const leagueOpts=CORS.map(c=>{const m=metaOf(c,T0);return{label:m.short,full:m.label,pick:()=>this.setState({league:c}),fg:c===lf?'var(--ink)':'var(--ink2)'}});
+    const leagueOpts=CORS.map(c=>{const m=metaOf(c,T0);return{active:String(c===cor),label:m.short,full:m.label,pick:()=>this.setState({league:c}),fg:c===lf?'var(--ink)':'var(--ink2)'}});
     const lgAll=CORS.slice(1).map(c=>{const s=this.stats(T,c);return{c,s,sv:s.B.sec?(1-s.A.sec/s.B.sec)*100:0}});
     const league=lgAll.filter(x=>lf==='All'||x.c===lf).map(({c,s,sv})=>({name:metaOf(c,T0).label,ev:s.A.sec.toFixed(2),di:s.B.sec.toFixed(2),ew:s.A.sec/3*100,dw:s.B.sec/3*100,saving:Math.round(sv),pick:()=>this.select(cor===c?'All':c),bg:c===cor?'var(--ev-soft)':'var(--card2)'}));
 
@@ -900,9 +923,30 @@ class Component extends DCLogic {
       for(const dn of [...new Set(s.rows.map(t=>t.dir))].sort()){
         const e=agg(s.ev.filter(t=>t.dir===dn)),d=agg(s.di.filter(t=>t.dir===dn));
         const both=e.n&&d.n,g=e.tat-d.tat,dr=e.tat-e.chg-d.tat;
-        tatRows.push({evRate:e.n?e.sec.toFixed(2):'—',dieselRate:d.n?d.sec.toFixed(2):'—',dir:dn,cor:metaOf(c,T0).label,n:e.n+' / '+d.n,ev:e.n?hm(e.tat):'—',di:d.n?hm(d.tat):'—',gap:both?sMin(g):'—',gc:both&&g<=0?'var(--ev-ink)':'var(--ink)',chg:e.n?Math.round(e.chg)+' min':'—',drive:both?sMin(dr):'—',dc:both&&dr<=0?'var(--ev-ink)':'var(--ink)',km:Math.round(avg(s.rows.filter(t=>t.dir===dn).map(t=>t.km))),_g:both?g:null,_c:e.chg,_dn:dn});
+        tatRows.push({
+          time:[d.n?d.tat:null,e.n?e.tat:null],
+          energy:[d.n?d.sec:null,e.n?e.sec:null],
+          evRate:e.n?e.sec.toFixed(2):'—',dieselRate:d.n?d.sec.toFixed(2):'—',dir:dn,cor:metaOf(c,T0).label,n:e.n+' / '+d.n,ev:e.n?hm(e.tat):'—',di:d.n?hm(d.tat):'—',gap:both?sMin(g):'—',gc:both&&g<=0?'var(--ev-ink)':'var(--ink)',chg:e.n?Math.round(e.chg)+' min':'—',drive:both?sMin(dr):'—',dc:both&&dr<=0?'var(--ev-ink)':'var(--ink)',km:Math.round(avg(s.rows.filter(t=>t.dir===dn).map(t=>t.km))),_g:both?g:null,_c:e.chg,_dn:dn});
       }
     }
+    const metricKey=this.state.corridorMetric || 'time';
+    const metrics=['time','energy'].map(key=>({
+      label:key==='time'?'Journey time':'Energy per km',
+      active:String(key===metricKey),
+      pick:()=>this.setState({corridorMetric:key})
+    }));
+    const timeMode=metricKey==='time';
+    const comparisonTitle=timeMode?'Average TAT · hours and minutes':'Calculated energy · kWh/km';
+    const scale=Math.max(0.001,...tatRows.flatMap(row=>row[metricKey]));
+    const comparison=tatRows.map(row=>({
+      direction:row.dir,
+      bars:row[metricKey].map((amount,index)=>{
+        const value=amount==null?'—':timeMode?hm(amount):amount.toFixed(2);
+        const tip=amount==null?'No records':timeMode?amount.toFixed(1)+' min':value+' kWh/km';
+        return {value,tip:(index?'Electric':'Diesel')+' · '+tip,
+          width:100*amount/scale,color:index?'var(--ev)':'var(--di)'};
+      })
+    }));
     const bigGap=tatRows.filter(r=>r._g!=null).sort((a,b)=>b._g-a._g)[0];
 
     // phases
@@ -1034,7 +1078,7 @@ class Component extends DCLogic {
     return{
       ...this.estVals(),
       hdrRef:this.hdrRef,tabTop:(this.state.hdrH||72)+8,
-      k,corridors,corSeg,themes,thSeg,tabs,tabSeg,corLabel:M.label,corSub:M.sub,
+      k,corridors,metrics,comparisonTitle,comparison,corSeg,themes,thSeg,tabs,tabSeg,corLabel:M.label,corSub:M.sub,
       isEnergy:tab==='energy',isTat:tab==='tat',isPhases:tab==='phases',isTrips:tab==='trips',
       nUnique:rows.length,nInst:all.length,
       miniBars,secSpark,saveSpark,
