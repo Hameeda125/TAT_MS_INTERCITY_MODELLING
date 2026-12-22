@@ -36,7 +36,8 @@ header{position:relative!important;top:auto!important}header>div{min-width:0;max
 .qc-warning{border-inline-start:4px solid #c28229;background:var(--card2);color:var(--ink);padding:12px 16px;font-weight:600}
 @font-face{font-family:Inter;src:url("inter-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
 html,body,main,header,.viz-root{font-family:Inter,system-ui,sans-serif!important;font-variant-numeric:tabular-nums}
-html[data-theme=light]{--bg:#f5f6f3!important;--ev:#126043!important;--ev-ink:#10563c!important;--ev-soft:#e8f1eb!important;--di:#46514e!important;--ink:#202925!important;--ink2:#54605a!important;--line:#d7ddd7!important;--card:#fff!important;--card2:#f4f6f3!important}
+html[data-theme=light]{--bg:#f7f3ea!important;--ev:#0c7c6d!important;--ev-2:#5bb5a7!important;--ev-3:#b5ddd5!important;--ev-ink:#0a6458!important;--ev-soft:#d8f0ea!important;--di:#d9771a!important;--di-2:#eba65f!important;--di-3:#f5cda1!important;--di-soft:#fce7cf!important;--ink:#2c3135!important;--ink2:#61686d!important;--line:#e6decf!important;--card:#fffdf8!important;--card2:#f6f0e4!important;--seg:#ece5d7!important;--seg-on:#fffdf8!important}
+html[data-theme=dark]{--di:#f0a04b!important;--di-2:#b87430!important;--di-3:#7a4e24!important;--di-soft:#3d2a16!important;--ev:#4fc4b1!important;--ev-2:#2f8f80!important;--ev-3:#235e55!important;--ev-ink:#8be0d2!important;--ev-soft:#173a35!important}
 header,[style*="backdrop-filter"]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 header{background:var(--card)!important}
 [style*="box-shadow"]{box-shadow:none!important}
@@ -113,3 +114,17 @@ nav [aria-current=page]{border-bottom:2px solid var(--ev);padding:4px 0}
   .route-plot figcaption strong { flex-basis:100% }
   .route-buttons button { padding:6px 8px }
 }
+
+/* Depot redesign: the same soft cards and EV teal / ICE amber on every page. */
+@media(prefers-color-scheme:light){html:not([data-theme]){--bg:#f7f3ea!important;--ev:#0c7c6d!important;--ev-2:#5bb5a7!important;--ev-3:#b5ddd5!important;--ev-ink:#0a6458!important;--ev-soft:#d8f0ea!important;--di:#d9771a!important;--di-2:#eba65f!important;--di-3:#f5cda1!important;--di-soft:#fce7cf!important;--ink:#2c3135!important;--ink2:#61686d!important;--line:#e6decf!important;--card:#fffdf8!important;--card2:#f6f0e4!important;--seg:#ece5d7!important;--seg-on:#fffdf8!important}}
+@media(prefers-color-scheme:dark){html:not([data-theme]){--di:#f0a04b!important;--di-2:#b87430!important;--di-3:#7a4e24!important;--di-soft:#3d2a16!important;--ev:#4fc4b1!important;--ev-2:#2f8f80!important;--ev-3:#235e55!important;--ev-ink:#8be0d2!important;--ev-soft:#173a35!important}}
+main section,#estimate,.corridors,.scenario-panel,.duration-plot{border-radius:24px!important;box-shadow:0 8px 24px #6b55301a!important;border-color:transparent!important}
+main button[style*="background:var(--card)"],main button[style*="background:var(--ev)"],main button[style*="background: var(--card)"],main button[style*="background: var(--ev)"]{border-radius:18px!important;box-shadow:0 6px 18px #6b553014!important}
+main [style*="background:var(--card2)"],main [style*="background: var(--card2)"]{border-radius:14px!important}
+main [style*="background:var(--seg)"],header [style*="background:var(--seg)"],[style*="background:var(--seg-on)"],.route-buttons,.route-buttons button,main [style*="background: var(--seg)"],header [style*="background: var(--seg)"],[style*="background: var(--seg-on)"],.route-buttons,.route-buttons button{border-radius:99px!important}
+.scenario-panel{margin-bottom:14px}.scenario-panel input{border-radius:10px}.scenario-actions button,.report-actions button,.upload-action,.report-menu summary,.report-menu button{border-radius:99px}.drop-field{border-radius:18px}
+html .viz-root{--series-1:#0f8f7e!important;--series-2:#d9771a!important;--series-3:#7462a8!important;--phase-a:#7462a8;--phase-b:#4a86b8;--phase-c:#a39c8d}
+@media(prefers-color-scheme:light){html .viz-root{--page:#f7f3ea;--surface-1:#fffdf8;--grid:#eee6d8;--border:#e6decf}}
+.viz-root .card{border-radius:20px;box-shadow:0 8px 24px #6b55301a}
+.wrap a.card{border-radius:0}
+#dc-root{overflow-x:clip}

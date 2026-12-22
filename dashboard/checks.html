@@ -112,7 +112,7 @@ a{color:var(--series-1)}
     <div class="card">
       <h2>Where does the EV–ICE gap come from?</h2>
       <p class="small">Mean EV minus ICE minutes per pair, by route. Positive = EV slower.</p>
-      <div class="legend"><span><i class="key" style="background:var(--series-1)"></i>Charging</span><span><i class="key" style="background:var(--series-2)"></i>Stop + idle (dwell)</span><span><i class="key" style="background:var(--series-3)"></i>Moving</span></div>
+      <div class="legend"><span><i class="key" style="background:var(--phase-a)"></i>Charging</span><span><i class="key" style="background:var(--phase-b)"></i>Stop + idle (dwell)</span><span><i class="key" style="background:var(--phase-c)"></i>Moving</span></div>
       <div id="gap"></div>
     </div>
   </div>
@@ -224,7 +224,7 @@ function renderScatter(P){
 function renderGap(){
   const R=D.route_parameters.filter(r=>route==='ALL'||r.route===route);
   const data=R.map(r=>{const P=D.pairs.filter(p=>p.route===r.route&&(scope==='COMBINED'||p.pair_class===scope));const m=f=>P.length?P.reduce((a,p)=>a+f(p),0)/P.length:null;return{route:r.route,n:P.length,v:[m(p=>p.ev_charging_min),m(p=>p.ev_dwell_min-p.ice_dwell_min),m(p=>p.ev_moving_min-p.ice_moving_min)]}}).filter(d=>d.n);
-  const names=['Charging','Stop + idle','Moving'],cols=['var(--series-1)','var(--series-2)','var(--series-3)'];
+  const names=['Charging','Stop + idle','Moving'],cols=['var(--phase-a)','var(--phase-b)','var(--phase-c)'];
   const W=560,L=190,Rr=40,gh=3*14+2*2,rowH=gh+18,H=data.length*rowH+30;
   const all=data.flatMap(d=>d.v);const mn=Math.min(0,...all),mx=Math.max(0,...all);const lo=Math.floor(mn/20)*20,hi=Math.ceil(mx/20)*20||20;
   const x=v=>L+(W-L-Rr)*(v-lo)/(hi-lo);

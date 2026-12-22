@@ -10,6 +10,12 @@ Hameeda continues training with her existing Python pipeline. Push the updated t
 
 Open pages check for a new deployment every minute. Home, Energy and Model health refresh automatically. Estimator offers a Load latest version button so an uploaded trip is not silently discarded. The estimator uses the saved model even when marked stale; stale means the model's training fingerprint differs from today's workbooks, not that retraining has occurred.
 
+## Depot view
+
+The site opens on Recorded trips (`energy.html`), which starts with an animated 3D depot. Both buses leave together and run through the average recorded minutes of each TAT phase, so the faster one visibly arrives first. Click an object, or use the list beside the scene, to see its figures. Values marked Estimated or Assumed are not measurements, and the hatched parts of the timeline (boarding, alighting, return, refuelling) have no recorded duration. The existing charts follow below and share the corridor and same-day filters.
+
+`dashboard/depot-data.js` holds the calculations, `depot-ui.js` the page section and `depot-scene.js` the Three.js scene. Sources and gaps are listed in `DATA_MAPPING.md`.
+
 ## One-time hosting
 
 Repository Settings > Pages > Source must be **GitHub Actions**. An owner/admin must change this if needed. The workflow requires Pages and Actions to be enabled. Each successful build also uploads a downloadable `tat-dashboard-website` artifact before deployment.
@@ -23,6 +29,7 @@ python -m pip install -r requirements-dashboard.txt
 npm ci
 python tools/dashboard/build.py --part1 ../TAT_MS_INTERCITY --out site
 node tools/dashboard/test_dashboard.js site
+node tools/dashboard/test_depot.js site
 python -m http.server 8765 --bind 127.0.0.1 --directory site
 ```
 
