@@ -10,9 +10,14 @@
 <script src="./support.js"></script>
 <script defer src="live-update.js"></script>
 <link rel="stylesheet" href="study.css">
+<link rel="stylesheet" href="depot.css">
+<script defer src="data/trips.js"></script>
+<script defer src="depot-data.js"></script>
+<script defer src="depot-ui.js"></script>
 </head>
 <body>
 <nav aria-label="Dashboard pages" style="padding:12px 24px;font:14px system-ui;display:flex;gap:20px;background:#173d2c"><b class="institute">IIT Madras <span>/</span> Transport research</b><a style="color:white" href="study.html">Study overview</a><a style="color:white" href="estimator.html">Trip dashboard</a><a aria-current="page" style="color:white" href="energy.html">Recorded trips</a><a style="color:white" href="checks.html">Model health</a></nav>
+<div id="depot" data-scene="depot-scene.js" role="region" aria-label="Depot simulation"></div>
 <div id="scenario-panel"></div>
 <x-dc>
 <helmet>
@@ -159,7 +164,7 @@ select option{background:var(--card);color:var(--ink)}
       </button>
       <button onClick="{{ openMetric.di }}" style="border:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;min-width:0;background:var(--card);border-radius:6px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)">
         <span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:var(--ink2);font-weight:600">Diesel · energy per km</span><span style="font-size:24px;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums">{{ k.diSec }}<span style="font-size:13px;font-weight:600;color:var(--ink2)"> kWh</span></span></span>
-        <svg viewBox="0 0 100 40" preserveAspectRatio="none" style="width:64px;height:28px;overflow:visible;flex:0 0 auto"><path d="{{ diSpark }}" style="fill:none;stroke:var(--di-2);stroke-width:2;vector-effect:non-scaling-stroke"></path></svg>
+        <svg viewBox="0 0 100 40" preserveAspectRatio="none" style="width:64px;height:28px;overflow:visible;flex:0 0 auto"><path sc-camel-d="{{ diSpark }}" style="fill:none;stroke:var(--di-2);stroke-width:2;vector-effect:non-scaling-stroke"></path></svg>
       </button>
       </div><div style="flex:1 1 440px;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
       <button onClick="{{ openMetric.cost }}" style="border:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;min-width:0;background:var(--card);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)">
@@ -168,7 +173,7 @@ select option{background:var(--card);color:var(--ink)}
       </button>
       <button onClick="{{ openMetric.save }}" style="border:0;font:inherit;text-align:left;cursor:pointer;min-width:0;background:var(--ev);color:var(--on-ev);border-radius:6px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s cubic-bezier(.2,.8,.2,1)">
         <span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;font-weight:600">Electric uses less energy</span><span style="font-size:24px;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums">{{ k.saving }}%<span style="font-size:13px;font-weight:600;white-space:nowrap"> · {{ k.ratio }}× better</span></span></span>
-        <svg viewBox="0 0 100 40" preserveAspectRatio="none" style="width:64px;height:28px;overflow:visible"><path d="{{ saveSpark }}" style="fill:none;stroke:var(--on-ev);stroke-width:2.4;vector-effect:non-scaling-stroke;stroke-linecap:round"></path></svg>
+        <svg viewBox="0 0 100 40" preserveAspectRatio="none" style="width:64px;height:28px;overflow:visible"><path sc-camel-d="{{ saveSpark }}" style="fill:none;stroke:var(--on-ev);stroke-width:2.4;vector-effect:non-scaling-stroke;stroke-linecap:round"></path></svg>
       </button>
     </div></div>
 
@@ -210,9 +215,9 @@ select option{background:var(--card);color:var(--ink)}
               <sc-for list="{{ yTicks }}" as="t" hint-placeholder-count="4"><div style="position:absolute;left:0;right:0;top:{{ t.y }}%;border-top:1px solid var(--line)"></div></sc-for>
               <svg viewBox="0 0 1000 200" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none">
                 <defs><linearGradient id="evFill2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ev);stop-opacity:.22"></stop><stop offset="1" style="stop-color:var(--ev);stop-opacity:0"></stop></linearGradient></defs>
-                <path d="{{ evArea }}" fill="url(#evFill2)"></path>
-                <path d="{{ diLine }}" style="fill:none;stroke:var(--di);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round"></path>
-                <path d="{{ evLine }}" style="fill:none;stroke:var(--ev);stroke-width:2.6;vector-effect:non-scaling-stroke;stroke-linejoin:round"></path>
+                <path sc-camel-d="{{ evArea }}" fill="url(#evFill2)"></path>
+                <path sc-camel-d="{{ diLine }}" style="fill:none;stroke:var(--di);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round"></path>
+                <path sc-camel-d="{{ evLine }}" style="fill:none;stroke:var(--ev);stroke-width:2.6;vector-effect:non-scaling-stroke;stroke-linejoin:round"></path>
               </svg>
               <sc-for list="{{ tripPts }}" as="d" hint-placeholder-count="10">
                 <div style="position:absolute;left:{{ d.x }}%;top:{{ d.y }}%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:{{ d.bg }};box-shadow:0 0 0 2px var(--card);pointer-events:none;transition:top .6s cubic-bezier(.2,.8,.2,1)"></div>
@@ -471,7 +476,7 @@ class Component extends DCLogic {
   hdrRef=React.createRef();
   measure=()=>{const el=this.hdrRef.current;if(!el)return;const hh=Math.round(el.getBoundingClientRect().height);if(hh!==this.state.hdrH)this.setState({hdrH:hh})};
   componentDidMount(){
-    this.onScenario=()=>this.forceUpdate();window.addEventListener('tat-scenario-change',this.onScenario);
+    this.onCorridor=e=>this.select(e.detail);window.addEventListener('tat-corridor',this.onCorridor);this.onScenario=()=>this.forceUpdate();window.addEventListener('tat-scenario-change',this.onScenario);
     try{const s=JSON.parse(localStorage.getItem(LS_KEY)||'null');if(s&&s.trips&&s.trips.length){this.custom=s.trips;this.setState({src:s.meta})}}catch(e){}
     try{const th=localStorage.getItem(TH_KEY);if(th){this.applyTheme(th);this.setState({theme:th})}}catch(e){}
     if(!window.TAT_TRIPS){this.iv=setInterval(()=>{if(window.TAT_TRIPS){clearInterval(this.iv);this.forceUpdate()}},60)}
@@ -485,8 +490,10 @@ class Component extends DCLogic {
     this.measure();if(window.ResizeObserver&&this.hdrRef.current){this.ro=new ResizeObserver(this.measure);this.ro.observe(this.hdrRef.current)}window.addEventListener('resize',this.measure);
     window.addEventListener('dragenter',this.onDE);window.addEventListener('dragleave',this.onDL);window.addEventListener('dragover',this.onDO);window.addEventListener('drop',this.onDrop);window.addEventListener('keydown',this.onKey);
   }
-  componentDidUpdate(){document.body.style.overflow=this.state.sheet?'hidden':''}
-  componentWillUnmount(){window.removeEventListener("tat-scenario-change",this.onScenario);if(this.ro)this.ro.disconnect();window.removeEventListener('resize',this.measure);clearInterval(this.iv);cancelAnimationFrame(this.raf);document.body.style.overflow='';['dragenter','dragleave','dragover','drop','keydown'].forEach((n,i)=>window.removeEventListener(n,[this.onDE,this.onDL,this.onDO,this.onDrop,this.onKey][i]))}
+  componentDidUpdate(){document.body.style.overflow=this.state.sheet?'hidden':'';this.shareView()}
+  // Tell the depot section above which trips and filters are active, so both show the same averages.
+  shareView(){const trips=this.custom||window.TAT_TRIPS||[],strict=!!this.state.strict,cor=this.state.cor,k=this.shared;if(k&&k.trips===trips&&k.strict===strict&&k.cor===cor)return;this.shared={trips,strict,cor};window.dispatchEvent(new CustomEvent('tat-view',{detail:this.shared}))}
+  componentWillUnmount(){window.removeEventListener("tat-corridor",this.onCorridor);window.removeEventListener("tat-scenario-change",this.onScenario);if(this.ro)this.ro.disconnect();window.removeEventListener('resize',this.measure);clearInterval(this.iv);cancelAnimationFrame(this.raf);document.body.style.overflow='';['dragenter','dragleave','dragover','drop','keydown'].forEach((n,i)=>window.removeEventListener(n,[this.onDE,this.onDL,this.onDO,this.onDrop,this.onKey][i]))}
   applyTheme(t){const r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t)}
   setTheme(t){this.applyTheme(t);try{localStorage.setItem(TH_KEY,t)}catch(e){}this.setState({theme:t})}
   async loadFile(f){

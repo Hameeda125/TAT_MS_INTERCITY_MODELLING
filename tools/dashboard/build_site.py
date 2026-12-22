@@ -38,6 +38,13 @@ def main() -> None:
     pdf_package = package.parent / 'jspdf'
     shutil.copy2(pdf_package / 'dist/jspdf.umd.min.js', a.out / 'jspdf.umd.min.js')
     shutil.copy2(pdf_package / 'LICENSE', a.out / 'jsPDF-LICENSE.txt')
+    three = package.parent / 'three'
+    for name in ['three.module.min.js', 'three.core.min.js']:
+        shutil.copy2(three / 'build' / name, a.out / name)
+    # The module name becomes a URL here because a static site has no bundler.
+    controls = (three / 'examples/jsm/controls/OrbitControls.js').read_text(encoding='utf-8')
+    (a.out / 'OrbitControls.js').write_text(controls.replace("from 'three'", "from './three.module.min.js'"), encoding='utf-8')
+    shutil.copy2(three / 'LICENSE', a.out / 'three-LICENSE.txt')
     for f in a.dashboard.iterdir():
         if f.is_file():
             if f.suffix == '.html':

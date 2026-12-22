@@ -590,6 +590,7 @@
     var minutes = enroute / sp.chargingEff / sp.chargerKW * 60;
     return { minutes: minutes, stops: stops, tripEnergyKWh: tripE, initialRangeKm: initUsable / sp.kWhPerKm, enrouteBatteryKWh: enroute, soc: SOC };
   }
+  T.chargingFor = charging;   // read-only access for the depot view's what-if
 
   function readSpecs(wb) {         // Sheet 2 key/value: Battery Capacity, Energy Consumption, Charging Efficiency, Charger Power
     var out = {}, found = 0;

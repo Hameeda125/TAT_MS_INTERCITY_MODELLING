@@ -1,0 +1,255 @@
+/* Depot section of energy.html: KPIs, replay clock, 3D canvas, detail panel, TAT breakdown, charging what-if.
+ * Numbers come from depot-data.js; the scene is loaded on demand from depot-scene.js. */
+(function () {
+  'use strict';
+  const host = document.getElementById('depot'); if (!host || !window.DepotData) return;
+  const D = window.DepotData, PH = D.PHASES, $ = (s) => host.querySelector(s), $$ = (s) => [...host.querySelectorAll(s)];
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const KIND = { rec: 'Recorded', est: 'Estimated', asm: 'Assumed', no: '' };
+  // Replay layout in seconds at 1×. Only `trip` has recorded minutes behind it; the rest is untimed animation.
+  const T = { board: 1.8, trip: 11, alight: 1.8, back: 6 }, TOTAL = T.board + T.trip + T.alight + T.back;
+  const s = { trips: window.TAT_TRIPS || [], strict: false, cor: null, mode: 'both', sel: null, clock: 0, playing: !calm, speed: 1, specs: null };
+  let v, tl, objs, scene = null, span = 1, lastPhase = '';
+
+  host.innerHTML = `
+  <div class="dp-top">
+    <div><h1 id="dp-verdict"></h1><p id="dp-why" class="dp-sub"></p></div>
+    <div class="dp-seg" role="group" aria-label="Show"><button data-mode="ev"><i class="dot ev"></i>EV</button><button data-mode="ice"><i class="dot ice"></i>ICE</button><button data-mode="both">Compare</button></div>
+  </div>
+  <div class="dp-cors" role="group" aria-label="Corridor"></div>
+  <div class="dp-kpis"></div>
+  <div class="dp-stage">
+    <div class="dp-canvas">
+      <canvas aria-label="3D depot model. The same objects are listed as buttons beside it." role="img"></canvas>
+      <svg class="dp-lines" aria-hidden="true"><path data-l="ev"/><path data-l="ice"/><path data-l="sel"/></svg>
+      <div class="dp-tags" aria-hidden="true"></div>
+      <div class="dp-card bus ev" data-c="ev"></div><div class="dp-card bus ice" data-c="ice"></div>
+      <div class="dp-card sel" hidden></div><div class="dp-tip" hidden></div>
+      <span class="dp-sim">Simulated replay of average recorded times. Not a live feed.</span>
+      <div class="dp-view"><button data-z="1.25" aria-label="Zoom in">+</button><button data-z="0.8" aria-label="Zoom out">−</button><button data-reset>Reset view</button></div>
+      <p class="dp-fail" hidden>This browser could not start 3D graphics. The object list and the breakdown below show the same numbers.</p>
+    </div>
+    <aside class="dp-panel" aria-live="polite"></aside>
+  </div>
+  <div class="dp-play">
+    <button class="dp-pp"></button>
+    <div class="dp-seg" role="group" aria-label="Speed">${[0.5, 1, 2, 4].map((x) => `<button data-speed="${x}">${x}×</button>`).join('')}</div>
+    <div class="dp-scrub"><div class="dp-track ev"></div><div class="dp-track ice"></div><input type="range" min="0" max="1000" value="0" aria-label="Turnaround timeline"></div>
+    <output class="dp-clock"></output>
+  </div>
+  <section class="dp-block" id="dp-breakdown">
+    <div class="dp-bh"><h2>TAT breakdown</h2><p class="dp-sub" id="dp-basis"></p></div>
+    <div class="dp-bars"></div>
+    <div class="dp-tablewrap"><table class="dp-table"><thead><tr><th>Phase</th><th>EV</th><th>ICE</th><th>Difference</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <section class="dp-block" id="dp-whatif"></section>`;
+
+  const canvas = $('canvas'), wrapEl = $('.dp-canvas'), panel = $('.dp-panel'), selCard = $('.dp-card.sel'), tip = $('.dp-tip'), range = $('.dp-scrub input');
+  const rule = () => window.TAT.chargingFor;
+  const baseSpecs = () => ({ ...window.TAT.MODEL_INFO.defaultSpecs, ...((window.TATScenario && TATScenario.options().specs) || {}) });
+  const ctx = () => ({ specs: baseSpecs(), soc: rule()(1, baseSpecs()).soc, energy: window.TATScenario ? TATScenario.options().energy : window.TAT.ENERGY_DEFAULTS });
+
+  // ---------------------------------------------------------------- data
+  function recompute() {
+    const trips = window.TATScenario ? TATScenario.trips(s.trips) : s.trips, cors = D.corridors(trips);
+    const views = cors.map((c) => D.view(trips, c, s.strict)).filter((x) => x.ok);
+    host.hidden = !views.length; if (!views.length) return;
+    if (!views.some((x) => x.cor === s.cor)) { // start on the busiest corridor that includes charging
+      s.cor = [...views].sort((a, b) => (b.charging.stops > 0) - (a.charging.stops > 0) || b.rows.length - a.rows.length)[0].cor;
+    }
+    v = views.find((x) => x.cor === s.cor); tl = { ev: D.timeline(v.ev), ice: D.timeline(v.ice) }; span = Math.max(tl.ev.total, tl.ice.total);
+    objs = D.objects(v, ctx());
+    drawHead(views); drawKpis(); drawTracks(); drawBars(); drawWhatIf(); drawPanel(); drawBusCards(); lastPhase = ''; tick();
+  }
+  const gapText = (x) => (!x.winner ? 'Same TAT' : `${x.winner} ${Math.abs(Math.round(x.gap))} min faster`);
+
+  function drawHead(views) {
+    const g = Math.abs(Math.round(v.gap)), c = v.ev.t[0], rest = v.gap - c;
+    $('#dp-verdict').innerHTML = v.winner ? `The <b class="${v.winner.toLowerCase()}">${v.winner} bus</b> is ${g} min faster on ${esc(v.cor)}` : `EV and ICE take the same time on ${esc(v.cor)}`;
+    $('#dp-why').textContent = c > 0
+      ? `EV TAT includes ${D.f0(c)} min of charging on average. Leaving charging out, the EV would be ${Math.abs(Math.round(rest))} min ${rest > 0 ? 'slower' : 'faster'}.`
+      : 'No EV trip here needed a charging stop. TAT is the full trip time, from departure to arrival.';
+    $('.dp-cors').innerHTML = views.map((x) => `<button data-cor="${esc(x.cor)}" aria-pressed="${x.cor === s.cor}"><span>${esc(x.cor)}</span><b class="${(x.winner || '').toLowerCase()}">${gapText(x)}</b></button>`).join('');
+    $('#dp-basis').textContent = `Average minutes per trip on ${v.cor}: ${v.ev.n} EV and ${v.ice.n} ICE trips${v.strict ? ', same-day pairs only' : ''}. The highlighted phase follows the replay.`;
+  }
+  const shown = {};
+  function count(el, key, to, fmt) {
+    const from = shown[key] ?? 0; shown[key] = to; if (calm || from === to) { el.textContent = fmt(to); return; }
+    const t0 = performance.now(); (function step(n) { if (shown[key] !== to || !el.isConnected) return; const p = Math.min(1, Math.max(0, (n - t0) / 900)), k = 1 - (1 - p) ** 3; el.textContent = fmt(from + (to - from) * k); if (p < 1) requestAnimationFrame(step); })(t0);
+  }
+  function drawKpis() {
+    const win = v.winner;
+    $('.dp-kpis').innerHTML = `
+      <div class="dp-kpi ev ${win === 'EV' ? 'win' : ''}"><span>EV TAT${win === 'EV' ? '<em>Faster</em>' : ''}</span><strong><b data-k="ev"></b> min</strong><small>${D.hm(v.ev.tat)}</small></div>
+      <div class="dp-kpi ice ${win === 'ICE' ? 'win' : ''}"><span>ICE TAT${win === 'ICE' ? '<em>Faster</em>' : ''}</span><strong><b data-k="ice"></b> min</strong><small>${D.hm(v.ice.tat)}</small></div>
+      <div class="dp-kpi"><span>EV against ICE</span><strong><b data-k="gap"></b> min</strong><small>${v.gap > 0 ? '+' : v.gap < 0 ? '−' : ''}${Math.abs(v.pct).toFixed(1)}% of ICE TAT</small></div>
+      <div class="dp-kpi"><span>Trips recorded</span><strong class="two"><i class="dot ev"></i><b data-k="nev"></b><i class="dot ice"></i><b data-k="nice"></b></strong><small>Trips per day is not in the data</small></div>`;
+    const k = (n) => $(`[data-k=${n}]`);
+    count(k('ev'), 'ev', v.ev.tat, D.f0); count(k('ice'), 'ice', v.ice.tat, D.f0); count(k('gap'), 'gap', v.gap, D.signed); count(k('nev'), 'nev', v.ev.n, D.f0); count(k('nice'), 'nice', v.ice.n, D.f0);
+  }
+
+  // ---------------------------------------------------------------- breakdown
+  const pct = (x) => (x * 100).toFixed(3) + '%';
+  function barRow(id, label, t, total, max) {
+    return `<div class="dp-bar ${id}"><span class="dp-bl">${label}<b>${D.f0(total)} min</b></span><div class="dp-bt">${PH.map((p, i) => (t[i] > 0 ? `<i class="ph${i}" data-b="${id}" data-p="${i}" style="width:${pct(t[i] / max)}" title="${p.label}: ${D.f0(t[i])} min"><s></s><u>${t[i] / max > 0.07 ? p.short + ' ' + D.f0(t[i]) : ''}</u></i>` : '')).join('')}</div></div>`;
+  }
+  function drawBars() {
+    const max = Math.max(v.ev.tat, v.ice.tat);
+    $('.dp-bars').innerHTML = barRow('ev', 'EV', v.ev.t, v.ev.tat, max) + barRow('ice', 'ICE', v.ice.t, v.ice.tat, max);
+    $('.dp-table tbody').innerHTML = PH.map((p, i) => `<tr data-r="${i}"><th scope="row"><i class="sw ev ph${i}"></i><i class="sw ice ph${i}"></i>${p.label}</th><td data-t="ev">${D.f0(v.ev.t[i])} min</td><td data-t="ice">${D.f0(v.ice.t[i])} min</td><td>${D.signed(v.ev.t[i] - v.ice.t[i])} min</td></tr>`).join('')
+      + `<tr class="tot"><th scope="row">Total TAT</th><td>${D.f0(v.ev.tat)} min</td><td>${D.f0(v.ice.tat)} min</td><td>${D.signed(v.gap)} min</td></tr>`;
+  }
+
+  // ---------------------------------------------------------------- charging what-if
+  const SL = [['chargerKW', 'Charger power', 'kW', 60, 360, 10], ['batteryKWh', 'Battery capacity', 'kWh', 250, 600, 1], ['kWhPerKm', 'Energy use', 'kWh/km', 0.8, 1.8, 0.05]];
+  function drawWhatIf() {
+    const b = baseSpecs(); if (!s.specs) s.specs = { ...b };
+    $('#dp-whatif').innerHTML = `<div class="dp-bh"><h2>Charging what-if</h2><p class="dp-sub">Recorded driving, stop and idle time, plus charging time from the project’s own rule (charging_time.py). The recorded results above do not change.</p></div>
+      <div class="dp-wi"><div class="dp-sliders">${SL.map(([k, l, u, lo, hi, st]) => `<label><span>${l}<output data-o="${k}"></output></span><input type="range" data-s="${k}" data-u="${u}" min="${Math.min(lo, b[k])}" max="${Math.max(hi, b[k])}" step="${st}" value="${s.specs[k]}"></label>`).join('')}<button data-wr>Use project values</button></div><div class="dp-wo" aria-live="polite"></div></div>`;
+    whatIf();
+  }
+  function whatIf() {
+    const w = D.whatIf(v, s.specs, rule()), soc = ctx().soc, n = Math.round(w.gap);
+    SL.forEach(([k, , u]) => { $(`[data-o=${k}]`).textContent = (+s.specs[k]).toLocaleString('en-IN', { maximumFractionDigits: 2 }) + ' ' + u; });
+    const max = Math.max(w.tat, v.ev.tat, v.ice.tat), bar = (c, l, a, z) => `<div class="dp-bar ${c}"><span class="dp-bl">${l}<b>${D.f0(a + z)} min</b></span><div class="dp-bt">${z > 0 ? `<i class="ph0" style="width:${pct(z / max)}" title="Charging: ${D.f0(z)} min"><u>${z / max > 0.08 ? 'Charging ' + D.f0(z) : ''}</u></i>` : ''}<i class="ph6" style="width:${pct(a / max)}" title="All other phases: ${D.f0(a)} min"><u>All other phases ${D.f0(a)}</u></i></div></div>`;
+    $('.dp-wo').innerHTML = bar('ev', 'EV what-if', w.rest, w.charging) + bar('ev faded', 'EV recorded', w.rest, v.ev.t[0]) + bar('ice', 'ICE recorded', v.ice.tat - v.ice.t[0], v.ice.t[0])
+      + `<p><b>${n === 0 ? 'EV and ICE would match.' : `The EV would be ${Math.abs(n)} min ${n > 0 ? 'slower' : 'faster'} than the ICE bus.`}</b> ${w.stops ? `The rule needs ${w.stops} charging stop${w.stops > 1 ? 's' : ''}, ${D.f0(w.charging)} min.` : 'The rule needs no charging stop.'}</p><p class="dp-note">SoC limits stay at the project’s fixed values: depart at ${Math.round(soc.start * 100)}%, never below ${Math.round(soc.min * 100)}%, charge to ${Math.round(soc.target * 100)}%.</p>`;
+  }
+
+  // ---------------------------------------------------------------- panel and cards
+  const badge = (k) => (KIND[k] ? `<em class="${k}">${KIND[k]}</em>` : '');
+  function drawPanel() {
+    const o = objs.find((x) => x.id === s.sel);
+    panel.classList.toggle('open', !!o);
+    panel.innerHTML = o ? `<div class="dp-ph ${o.tone}"><button data-back aria-label="Close and show all objects">All objects</button><h2 tabindex="-1">${o.name}</h2><p><b>${esc(o.head[0])}</b> ${esc(o.head[1])}</p></div>
+      <dl>${o.rows.map((r) => `<div class="${r.kind}"><dt>${esc(r.label)}${badge(r.kind)}</dt><dd>${esc(r.value)}</dd></div>`).join('')}</dl>${o.note ? `<p class="dp-note">${esc(o.note)}</p>` : ''}`
+      : `<div class="dp-ph"><h2>Explore the depot</h2><p>Click anything in the scene, or choose it here.</p></div><ul>${objs.map((x) => `<li><button data-obj="${x.id}"><i class="dot ${x.tone}"></i><span>${x.name}</span><small>${esc(x.head[0])}</small></button></li>`).join('')}</ul>`;
+    selCard.hidden = !o || o.id === 'ev' || o.id === 'ice' || !scene;
+    if (o) selCard.innerHTML = `<span>${o.name}</span><strong>${esc(o.head[0])}</strong><small>${esc(o.head[1])}</small>`;
+    $$('.dp-card.bus').forEach((c) => c.classList.toggle('on', c.dataset.c === s.sel));
+    $('.dp-tags').innerHTML = objs.filter((x) => x.id !== 'ev' && x.id !== 'ice').map((x) => `<button tabindex="-1" data-obj="${x.id}" class="${x.id === s.sel ? 'on' : ''}">${x.name}</button>`).join('');
+  }
+  function select(id, focusPanel) {
+    if (id === s.sel) return; const prev = s.sel; s.sel = id; drawPanel(); if (scene) scene.select(id);
+    if (focusPanel) { const f = id ? panel.querySelector('h2') : panel.querySelector(`[data-obj="${prev}"]`); if (f) f.focus({ preventScroll: true }); }
+    wake();
+  }
+  function drawBusCards() {
+    $$('.dp-card.bus').forEach((c) => { const e = c.dataset.c === 'ev';
+      c.innerHTML = `<span>${e ? 'EV' : 'ICE'} bus<em></em></span><strong></strong><small></small>${e ? '<div class="dp-batt" title="Battery level is schematic. SoC was not measured."><i></i></div>' : ''}`; });
+  }
+
+  // ---------------------------------------------------------------- replay
+  function drawTracks() {
+    const L = (m) => (T.board + m / span * T.trip) / TOTAL;
+    for (const id of ['ev', 'ice']) $(`.dp-track.${id}`).innerHTML = `<i class="un" style="left:0;width:${pct(T.board / TOTAL)}" title="Boarding: not timed"></i>`
+      + tl[id].segs.map((g) => `<i class="ph${g.phase}" style="left:${pct(L(g.t0))};width:${pct(L(g.t1) - L(g.t0))}" title="${PH[g.phase].label}"></i>`).join('')
+      + `<i class="un" style="left:${pct((T.board + T.trip) / TOTAL)};width:${pct((T.alight + T.back) / TOTAL)}" title="Alighting, return and refuelling: not timed"></i>`;
+  }
+  const ease = (x) => x * x * (3 - 2 * x);
+  function frame() { // clock -> what each bus is doing
+    let c = s.clock, stage = 'board', board = null, alight = null; const out = {}, min = Math.max(0, Math.min(span, (c - T.board) / T.trip * span));
+    if (c < T.board) board = c / T.board; else if (c < T.board + T.trip) stage = 'trip'; else if (c < T.board + T.trip + T.alight) { stage = 'alight'; alight = (c - T.board - T.trip) / T.alight; } else stage = 'back';
+    const back = stage === 'back' ? (c - T.board - T.trip - T.alight) / T.back : 0;
+    for (const id of ['ev', 'ice']) {
+      const a = D.at(tl[id], min), o = { ...a, u: a.s / 2, min: Math.min(min, tl[id].total), charges: v[id].t[0] > 0 && stage !== 'back', charging: false, fuelling: false };
+      o.moving = stage === 'trip' && !a.done && a.place == null; o.running = o.moving || (stage === 'trip' && a.phase === 2); o.charging = id === 'ev' && stage === 'trip' && a.phase === 0;
+      if (stage === 'board') o.text = 'Boarding (not timed)'; else if (stage === 'alight') o.text = 'Alighting (not timed)';
+      else if (stage === 'trip') o.text = a.done ? 'Arrived' : PH[a.phase].label.replace('Charging / refuelling', id === 'ev' ? 'Charging' : 'Refuelling');
+      else { const F = scene ? scene.FUEL_U : 0.8; o.moving = true; o.running = true; o.text = 'Returning (not timed)';
+        if (id === 'ev') o.u = 0.5 + 0.5 * ease(Math.min(1, back / 0.62)); else if (back < 0.42) o.u = 0.5 + (F - 0.5) * ease(back / 0.42); else if (back < 0.68) { o.u = F; o.fuelling = true; o.moving = false; o.text = 'Refuelling (illustrative)'; } else o.u = F + (1 - F) * ease((back - 0.68) / 0.32);
+        if (o.u >= 0.9999) { o.u = 1; o.moving = o.running = false; o.text = 'At the depot'; } }
+      out[id] = o;
+    }
+    return { ...out, stage, board, alight, waiting: stage === 'back' && back > 0.85, min };
+  }
+  function battery(o) { // schematic: 90 → 20 → 80 % from the charging rule's fixed SoC limits
+    const soc = rule()(1, baseSpecs()).soc, hub = D.HUB_AT; if (!v.ev.t[0]) return soc.start - (soc.start - soc.min) * 0.6 * o.s;
+    if (o.charging) return soc.min + (soc.target - soc.min) * o.p; return o.s < hub ? soc.start - (soc.start - soc.min) * o.s / hub : soc.target - (soc.target - soc.min) * 0.8 * (o.s - hub) / (1 - hub);
+  }
+  let cur = null;
+  function tick() {
+    if (!v) return; const f = cur = frame();
+    if (scene) scene.setState(f);
+    if (document.activeElement !== range || s.playing) range.value = Math.round(s.clock / TOTAL * 1000);
+    range.setAttribute('aria-valuetext', `EV ${f.ev.text}, ICE ${f.ice.text}`);
+    $('.dp-clock').innerHTML = f.stage === 'trip' ? `<b>${D.hm(f.min)}</b> since departure` : `<b>${f.stage === 'board' ? 'Boarding' : f.stage === 'alight' ? 'Alighting' : 'Return to depot'}</b> TAT clock stopped`;
+    for (const id of ['ev', 'ice']) {
+      const o = f[id], c = $(`.dp-card.bus.${id}`), q = (x) => c.querySelector(x);
+      q('strong').textContent = D.hm(f.stage === 'board' ? 0 : o.min); q('small').textContent = o.text;
+      const first = v.winner && v.winner.toLowerCase() === id && f.stage !== 'board' && o.done; q('em').textContent = first ? 'First' : ''; q('em').hidden = !first;
+      if (id === 'ev') { q('.dp-batt i').style.width = pct(battery(o)); q('.dp-batt').classList.toggle('chg', o.charging); }
+      const el = D.elapsed(tl[id], f.stage === 'board' ? 0 : o.min);
+      host.querySelectorAll(`#dp-breakdown i[data-b=${id}]`).forEach((b) => { const p = +b.dataset.p; b.firstChild.style.width = pct(v[id].t[p] ? Math.min(1, el[p] / v[id].t[p]) : 0); });
+    }
+    const act = (id) => (f.stage === 'trip' ? f[id].phase : -1), key = act('ev') + '/' + act('ice');
+    if (key !== lastPhase) { lastPhase = key;
+      $$('#dp-breakdown i[data-b]').forEach((b) => b.classList.toggle('on', +b.dataset.p === act(b.dataset.b)));
+      $$('.dp-table td[data-t]').forEach((d) => d.classList.toggle('on', +d.parentNode.dataset.r === act(d.dataset.t))); }
+  }
+  function drawPlay() { const b = $('.dp-pp'); b.textContent = s.playing ? 'Pause' : 'Play'; b.setAttribute('aria-pressed', s.playing); $$('[data-speed]').forEach((x) => x.setAttribute('aria-pressed', +x.dataset.speed === s.speed)); }
+  function setMode(m) { s.mode = m; host.dataset.mode = m; $$('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === m)); if (scene) scene.setMode(m); wake(); }
+
+  // ---------------------------------------------------------------- overlay: tags, cards, dotted connectors
+  let tipAt = null;
+  function overlay() {
+    const W = wrapEl.clientWidth, H = wrapEl.clientHeight, box = (el) => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight];
+    $$('.dp-tags button').forEach((b) => { const a = scene.anchor(b.dataset.obj), on = a.x > 0 && a.x < W && a.y > 24 && a.y < H; b.style.transform = `translate(${a.x.toFixed(1)}px,${a.y.toFixed(1)}px) translate(-50%,-115%)`; b.style.visibility = on && b.dataset.obj !== s.sel ? '' : 'hidden'; });
+    const link = (n, el, a) => { const p = $(`[data-l=${n}]`); if (!el || el.hidden || !el.offsetWidth || a.x < 0 || a.x > W || a.y < 0 || a.y > H) return p.setAttribute('d', 'M0 0'); const [x, y, w, h] = box(el), sx = Math.max(x + 16, Math.min(x + w - 16, a.x)), below = a.y > y + h; p.setAttribute('d', below ? `M${sx} ${y + h} L${sx} ${(y + h + a.y) / 2} L${a.x} ${a.y}` : `M${a.x < x ? x : x + w} ${y + h / 2} L${a.x} ${a.y}`); };
+    for (const id of ['ev', 'ice']) link(id, $(`.dp-card.bus.${id}`), scene.anchor(id));
+    if (!selCard.hidden) { const a = scene.anchor(s.sel), w = selCard.offsetWidth, h = selCard.offsetHeight, x = Math.max(12, Math.min(W - w - 12, a.x + 34)), y = Math.max(12, Math.min(H - h - 52, a.y - h - 54)); selCard.style.left = x + 'px'; selCard.style.top = y + 'px'; link('sel', selCard, a); } else $('[data-l=sel]').setAttribute('d', 'M0 0');
+    if (tipAt) { tip.style.left = Math.min(W - tip.offsetWidth - 8, tipAt.x + 14) + 'px'; tip.style.top = Math.max(8, tipAt.y - 46) + 'px'; }
+  }
+
+  // ---------------------------------------------------------------- loop: only runs while on screen, only draws when something moves
+  let raf = 0, last = 0, visible = true, awake = 0;
+  const wake = () => { awake = performance.now() + 1600; if (!raf && visible) { last = performance.now(); raf = requestAnimationFrame(loopFn); } };
+  function loopFn(now) {
+    raf = 0; if (!visible || document.hidden) return; const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (s.playing) { s.clock = (s.clock + dt * s.speed) % TOTAL; tick(); }
+    if (scene && (scene.render(dt, now / 1000) || s.playing || now < awake)) { awake = Math.max(awake, now + 300); overlay(); }
+    if (s.playing || now < awake || (scene && s.sel)) raf = requestAnimationFrame(loopFn);
+  }
+  const io = new IntersectionObserver((e) => { visible = e[0].isIntersecting; wake(); }); io.observe($('.dp-stage'));
+
+  // ---------------------------------------------------------------- events
+  host.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.mode) setMode(d.mode);
+    else if (d.cor) { s.cor = d.cor; recompute(); wake(); window.dispatchEvent(new CustomEvent('tat-corridor', { detail: d.cor })); }
+    else if (d.obj) select(d.obj, panel.contains(b));
+    else if ('back' in d) select(null, true);
+    else if (d.speed) { s.speed = +d.speed; drawPlay(); }
+    else if (d.z && scene) { scene.zoom(+d.z); wake(); }
+    else if ('reset' in d) { select(null); if (scene) scene.reset(); wake(); }
+    else if ('wr' in d) { s.specs = null; drawWhatIf(); }
+    else if (b.classList.contains('dp-pp')) { s.playing = !s.playing; drawPlay(); wake(); }
+  });
+  host.addEventListener('input', (e) => {
+    if (e.target === range) { s.playing = false; s.clock = Math.min(TOTAL - 1e-3, range.value / 1000 * TOTAL); drawPlay(); tick(); wake(); }
+    else if (e.target.dataset.s) { s.specs[e.target.dataset.s] = +e.target.value; whatIf(); }
+  });
+  for (const [n, on] of [['focusin', 1], ['focusout', 0], ['pointerover', 1], ['pointerout', 0]]) panel.addEventListener(n, (e) => { const b = e.target.closest('[data-obj]'); if (b && scene) { scene.hover(on ? b.dataset.obj : null); wake(); } });
+  const onKey = (e) => { if (e.key === 'Escape' && s.sel) select(null, panel.contains(document.activeElement)); };
+  const onView = (e) => { const d = e.detail, same = d.trips === s.trips && d.strict === s.strict && (d.cor === 'All' || d.cor === s.cor); if (same) return; s.trips = d.trips; s.strict = d.strict; if (d.cor !== 'All') s.cor = d.cor; recompute(); wake(); };
+  const onScenario = () => { s.specs = null; recompute(); };
+  window.addEventListener('keydown', onKey); window.addEventListener('tat-view', onView); window.addEventListener('tat-scenario-change', onScenario); document.addEventListener('visibilitychange', wake);
+  canvas.addEventListener('pointermove', wake); canvas.addEventListener('pointerdown', wake); const ro = new ResizeObserver(wake); ro.observe(wrapEl);
+
+  drawPlay(); recompute(); setMode('both'); wake();
+  let gone = false;
+  import(new URL(host.dataset.scene, document.baseURI)).then((m) => {
+    if (gone) return;
+    scene = m.createDepot(canvas, { hubAt: D.HUB_AT, restAt: D.REST_AT, reducedMotion: calm, onSelect: (id) => select(id),
+      onHover: (id, x, y) => { tipAt = id ? { x, y } : null; tip.hidden = !id; if (id) { const o = objs.find((q) => q.id === id); tip.innerHTML = `<b>${o.name}</b> ${esc(o.head[0])}`; } wake(); } });
+    host.classList.add('ready'); scene.setMode(s.mode); if (s.sel) scene.select(s.sel); drawPanel(); tick(); wake();
+  }).catch((e) => { $('.dp-fail').hidden = false; host.classList.add('no3d'); console.warn('3D view unavailable:', e.message); });
+
+  function destroy() {
+    gone = true; cancelAnimationFrame(raf); visible = false; io.disconnect(); ro.disconnect(); if (scene) scene.dispose(); scene = null;
+    window.removeEventListener('keydown', onKey); window.removeEventListener('tat-view', onView); window.removeEventListener('tat-scenario-change', onScenario); document.removeEventListener('visibilitychange', wake); host.replaceChildren();
+  }
+  window.addEventListener('pagehide', (e) => { if (!e.persisted) destroy(); });
+  window.TATDepot = { destroy, seek(sec) { s.playing = false; s.clock = sec; drawPlay(); tick(); wake(); }, get scene() { return scene; }, get frame() { return cur; }, state: s };
+})();
