@@ -25,4 +25,38 @@ for (const strict of [false, true]) for (const cor of D.corridors(trips)) {
   assert.ok(!/NaN|undefined|Infinity/.test(text), text);
   console.log((strict ? 'same-day ' : 'all      ') + cor, 'EV', v.ev.tat.toFixed(1), 'ICE', v.ice.tat.toFixed(1), 'gap', v.gap.toFixed(1), 'what-if', w.tat.toFixed(1));
 }
+// Trip dashboard: the depot shows exactly what the estimator returned, for short, long, unknown-route and creeping trips.
+const X = require('xlsx'), sample = T.readWorkbook(X, fs.readFileSync(path.join(site, 'test_gps_sample.csv'))).rows;
+const scaled = (r, k) => { // the same estimate with k times the distance, so the charging rule needs stops
+  const dist = r.ice.dist * k, charging = T.chargingFor(dist, r.specs), t = {...r.ev.t, CHARGING: charging.minutes};
+  return {...r, charging, ice: {...r.ice, dist}, ev: {...r.ev, t, tat: r.ev.tatBeforeCharging + charging.minutes}};
+};
+const base = T.estimateRows(sample, {}), only = (s, p) => ({...s, tat: 60, t: {...Object.fromEntries(T.PHASES.map((k) => [k, 0])), [p]: 60}, d: {...Object.fromEntries(T.PHASES.map((k) => [k, 0])), [p]: 3}});
+const cases = {sample: base, 'one stop': scaled(base, 2.5), 'many stops': scaled(base, 8), 'unknown route': {...base, route: null}, creeping: {...base, ice: only(base.ice, 'INCH')}, standing: {...base, ice: only(base.ice, 'IDLE')}};
+for (const [name, r] of Object.entries(cases)) {
+  const v = D.tripView(r); assert.ok(v.ok && v.trip);
+  near(v.ev.tat, r.ev.tat); near(v.ice.tat, r.ice.tat); near(v.gap, r.ev.tat - r.ice.tat); assert.equal(v.warning, r.warning);
+  D.PHASES.forEach((p, i) => { near(v.ev.t[i], r.ev.t[p.key]); near(v.ice.t[i], r.ice.t[p.key]); });
+  for (const k of ['ev', 'ice']) {
+    const tl = D.timeline(v[k]); near(tl.total, v[k].tat, 0.02); D.elapsed(tl, 1e9).forEach((m, i) => near(m, v[k].t[i], 1e-6));
+    let prev = 0; for (let m = 0; m <= tl.total; m += 1) { const s = D.at(tl, m).s; assert.ok(s >= prev - 1e-9 && s <= 1 + 1e-9, name + ' position ' + s); prev = s; }
+  }
+  near(D.whatIf(v, r.specs, T.chargingFor).tat, v.ev.tat); // project values reproduce the prediction
+  const c = r.charging.soc; near(D.socAt(v, 0, null), c.start); near(D.socAt(v, 1, null), v.soc.end);
+  for (let s = 0; s <= 1; s += 0.05) { const b = D.socAt(v, s, null); assert.ok(b >= c.min - 1e-9 && b <= c.start + 1e-9, name + ' battery ' + b); }
+  if (r.charging.stops) { near(D.socAt(v, D.HUB_AT, 0), c.min); assert.ok(D.socAt(v, D.HUB_AT, 1) <= c.target + 1e-9); }
+  const cards = D.tripObjects(v, {specs: r.specs, soc: c, energy: r.energyParameters, recorded: null});
+  assert.deepEqual(cards.map((o) => o.id), D.objects(D.view(trips, D.corridors(trips)[0], false), {specs: r.specs, soc: c, energy: T.ENERGY_DEFAULTS}).map((o) => o.id));
+  assert.ok(!/NaN|undefined|Infinity|null/.test(cards.flatMap((o) => [...o.head, ...o.rows.map((x) => x.label + x.value), o.note || '']).join('|')), name);
+  assert.ok(cards[0].rows.filter((x) => x.kind === 'rec').length === 0, 'predicted figures must not be labelled as recorded');
+  console.log('trip     ' + name.padEnd(13), 'EV', v.ev.tat.toFixed(1), 'ICE', v.ice.tat.toFixed(1), 'charging', v.charging.minutes.toFixed(1), 'stops', v.charging.stops);
+}
+// Pop-ups: every phase is explained, and every trigger in the built pages has something to open.
+D.PHASES.forEach((p) => assert.ok(p.what && p.rule, p.key + ' has no explanation'));
+const read = (f) => fs.readFileSync(path.join(site, f), 'utf8'), pages = ['energy.html', 'estimator.html', 'checks.html', 'study.html'];
+const code = pages.map(read).join('') + read('smooth.js') + read('depot-ui.js');
+for (const f of pages) assert.ok(/smooth\.js/.test(read(f)) && /smooth\.css/.test(read(f)), f + ' does not load the shared pop-ups');
+const defined = new Set([...code.matchAll(/(?:defs\.|P\.define\('|^  )(\w+)(?: = |', |:\[')/gm)].map((m) => m[1]));
+for (const [, id] of code.matchAll(/<\w+[^>]*? data-pop="(\w+)"/g)) assert.ok(defined.has(id), 'no pop-up called ' + id);
+assert.ok(/id="depot"[^>]*data-source="estimate"/.test(read('estimator.html')) && /depot-ui\.js/.test(read('estimator.html')), 'Trip dashboard has no bus simulation');
 console.log('PASS: depot averages, phase totals, replay clock, charging what-if and object cards');

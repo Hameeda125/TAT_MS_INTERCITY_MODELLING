@@ -67,3 +67,9 @@
   .dp-panel.open{position:fixed;left:0;right:0;bottom:0;z-index:9000;max-height:52vh;border-radius:24px 24px 0 0;background:#fffdf8f2;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 -10px 40px #6b553040;animation:none}}
 @media(max-width:640px){#depot .dp-card.sel{display:none}.dp-kpis{grid-template-columns:1fr 1fr}.dp-kpi{padding:12px 14px}.dp-cors{grid-template-columns:1fr}#depot .dp-tags button{font-size:0;padding:0;width:16px;height:16px;border:4px solid #fff;background:var(--pick)}.dp-card{min-width:128px;padding:8px 11px}.dp-card strong{font-size:18px}.dp-card small{font-size:12px}.dp-sim{bottom:58px;border-radius:12px;right:14px}.dp-bar,.dp-wo .dp-bar{grid-template-columns:1fr;gap:4px}.dp-bl{justify-content:flex-start}.dp-wi{grid-template-columns:1fr}.dp-block{padding:18px 16px}.dp-table{font-size:13px}.dp-table :is(th,td){padding:8px 5px}.dp-play .dp-seg{justify-self:center}.dp-clock{grid-column:1/-1;text-align:center;order:6}.dp-clock b{display:inline}}
 @media(prefers-reduced-motion:reduce){#depot *{transition:none!important}}
+/* Trip dashboard: the same section inside the page column, empty until a trip is estimated */
+#depot:empty{display:none}
+main>#depot{padding:0;min-width:0;width:100%;box-sizing:border-box}main>#depot>*{max-width:none}
+html[data-theme=dark] main>#depot{padding:22px;border-radius:24px}@media(prefers-color-scheme:dark){html:not([data-theme]) main>#depot{padding:22px;border-radius:24px}}
+.dp-warn{margin:14px 0 0;padding:12px 16px;border-radius:14px;background:var(--ice-soft);color:#5f3105;font-size:15px;line-height:1.5;font-weight:600;max-width:92ch}
+.dp-panel dt em.pred{background:var(--ev-soft);color:var(--ev-ink)}

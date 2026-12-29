@@ -1,18 +1,21 @@
 /* Depot view: every number the 3D section shows is computed here, from the same
  * trip rows and with the same averaging as the "Recorded trips" charts below it.
+ * tripView / tripObjects do the same for one uploaded trip on the Trip dashboard:
+ * diesel measured from its GPS file, electric predicted by tat_estimator.js.
  * No scene or DOM code, so tools/dashboard/test_depot.js can check it in Node.
  * Field-by-field sources: DATA_MAPPING.md. */
 (function (root) {
   'use strict';
   // Order of TAT_TRIPS[].t and .d (build_dashboard.js ORDER). Labels follow PHASE_LABEL in tat_estimator.js.
   const PHASES = [
-    { key: 'CHARGING', label: 'Charging / refuelling', short: 'Charging' },
-    { key: 'STOP', label: 'Stop', short: 'Stop' },
-    { key: 'IDLE', label: 'Idle', short: 'Idle' },
-    { key: 'INCH', label: 'Inching', short: 'Inching' },
-    { key: 'ACC', label: 'Acceleration', short: 'Accel' },
-    { key: 'DEC', label: 'Deceleration', short: 'Decel' },
-    { key: 'CRUISE', label: 'Cruise', short: 'Cruise' },
+    // `rule` restates section B of phase_segmentation.py in the pipeline repository (intercity routes).
+    { key: 'CHARGING', label: 'Charging / refuelling', short: 'Charging', what: 'Standing still to charge or refuel. Counted only when the trip log has an entry for it.', rule: 'Trip log entry, matched to the recording' },
+    { key: 'STOP', label: 'Stop', short: 'Stop', what: 'Standing still for a longer halt.', rule: 'Stationary for more than 180 seconds' },
+    { key: 'IDLE', label: 'Idle', short: 'Idle', what: 'Standing still briefly, for example in traffic or at a signal.', rule: 'Stationary for 180 seconds or less' },
+    { key: 'INCH', label: 'Inching', short: 'Inching', what: 'Creeping along very slowly.', rule: 'Speed from 1 to 5 km/h' },
+    { key: 'ACC', label: 'Acceleration', short: 'Accel', what: 'Speeding up.', rule: 'Above 5 km/h, gaining more than 0.14 m/s²' },
+    { key: 'DEC', label: 'Deceleration', short: 'Decel', what: 'Slowing down.', rule: 'Above 5 km/h, losing more than 0.14 m/s²' },
+    { key: 'CRUISE', label: 'Cruise', short: 'Cruise', what: 'Driving at a steady speed.', rule: 'Above 5 km/h, speed changing by 0.14 m/s² or less' },
   ];
   const [CHARGING, STOP, IDLE, INCH, ACC, DEC, CRUISE] = [0, 1, 2, 3, 4, 5, 6];
   // Where the replay places its two halts, as a share of the route. Schematic: the
@@ -75,14 +78,15 @@
       if (minutes <= 0) return;
       segs.push({ phase, t0: t, t1: t + minutes, s0: s, s1: s + ds, place }); t += minutes; s += ds;
     };
-    const inch = v.d[INCH] / driveKm / 2;
+    // Inching normally only happens at the two ends. An uploaded file can be mostly inching; then it is spread over every leg.
+    const creeping = v.d[INCH] / driveKm > 0.3, inch = creeping ? 0 : v.d[INCH] / driveKm / 2;
     let from = 0;
     [...halts, { at: 1, phases: [] }].forEach((h, i, a) => {
       const first = i === 0, last = i === a.length - 1, leg = h.at - from;
       const room = leg - (first ? inch : 0) - (last ? inch : 0), whole = 1 - 2 * inch;
-      if (first) add(INCH, v.t[INCH] / 2, inch);
-      [ACC, CRUISE, DEC].forEach((p) => add(p, v.t[p] * room / whole, v.d[p] / driveKm * room / whole));
-      if (last) add(INCH, v.t[INCH] / 2, inch);
+      if (first && !creeping) add(INCH, v.t[INCH] / 2, inch);
+      (creeping ? [INCH, ACC, CRUISE, DEC] : [ACC, CRUISE, DEC]).forEach((p) => add(p, v.t[p] * room / whole, v.d[p] / driveKm * room / whole));
+      if (last && !creeping) add(INCH, v.t[INCH] / 2, inch);
       h.phases.forEach((p) => add(p, v.t[p], 0, p === CHARGING ? 'hub' : 'rest'));
       from = h.at;
     });
@@ -105,8 +109,39 @@
   /* What-if: recorded non-charging phases + the project's own charging rule (charging_time.py,
    * as already implemented for the Estimator). Nothing here is a new formula. */
   function whatIf(v, specs, chargingRule) {
-    const c = chargingRule(v.ev.km, specs), rest = v.ev.tat - v.ev.t[CHARGING];
+    const c = chargingRule(v.chargeKm ?? v.ev.km, specs), rest = v.ev.tat - v.ev.t[CHARGING];
     return { charging: c.minutes, stops: c.stops, rest, tat: rest + c.minutes, gap: rest + c.minutes - v.ice.tat };
+  }
+
+  /* One estimate from tat_estimator.js in the shape view() returns, so the same section can draw it.
+   * r.ice is measured, r.ev is predicted; the charging minutes come from the charging rule. */
+  function tripView(r) {
+    const fin = (x) => (Number.isFinite(x) ? x : null);
+    const one = (x, e) => ({
+      n: 1, days: 1, rows: [], tat: x.tat, t: PHASES.map((p) => x.t[p.key] || 0), d: PHASES.map((p) => x.d[p.key] || 0),
+      km: x.dist, moving: x.movingMin, speed: fin(x.movingSpeed), kWh: fin(e.kWh), perKm: fin(e.perKm), cost: fin(e.cost),
+      litres: fin(e.litres), kmL: e.litres > 0 ? x.dist / e.litres : null,
+    });
+    const ev = one(r.ev, r.eEv), ice = one(r.ice, r.eIce), c = r.charging, need = c.tripEnergyKWh / r.specs.batteryKWh;
+    const gap = ev.tat - ice.tat, ends = r.route ? r.route.direction.split(' → ') : [null, null];
+    return {
+      trip: true, cor: r.route ? r.route.direction : 'this trip', corridor: r.route ? r.route.corridor : null, from: ends[0], to: ends[1],
+      ev, ice, ok: ev.tat > 0 && ice.tat > 0, gap, pct: ice.tat > 0 ? gap / ice.tat * 100 : 0,
+      winner: Math.round(gap) === 0 ? null : gap < 0 ? 'EV' : 'ICE',
+      chargeKm: r.ice.dist, // tat_estimator.js applies the charging rule to the measured distance
+      charging: { stops: c.stops, minutes: c.minutes, tripEnergyKWh: c.tripEnergyKWh, rangeKm: c.initialRangeKm, enrouteKWh: c.enrouteBatteryKWh },
+      // Battery level implied by the same rule: only as much is added on the way as the trip still needs.
+      soc: c.stops ? { start: c.soc.start, low: c.soc.min, peak: Math.min(c.soc.target, c.soc.min + c.enrouteBatteryKWh / r.specs.batteryKWh), end: c.soc.min }
+        : { start: c.soc.start, low: null, peak: null, end: c.soc.start - need },
+      warning: r.warning || '', medAE: fin((r.ev.accuracy || {}).medAE), method: r.model || r.method, points: r.window.rows.length,
+      file: r.file || 'the GPS file', start: r.ice.start, end: r.ice.end, dh: r.route ? r.route.netElev : null,
+    };
+  }
+  /* Battery level at route share s; p = progress through the charging stop, or null while driving. */
+  function socAt(v, s, p) {
+    const c = v.soc; if (c.low == null) return c.start - (c.start - c.end) * s;
+    if (p != null) return c.low + (c.peak - c.low) * p;
+    return s < HUB_AT ? c.start - (c.start - c.low) * s / HUB_AT : c.peak - (c.peak - c.end) * (s - HUB_AT) / (1 - HUB_AT);
   }
 
   const hm = (m) => { m = Math.round(m); return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' m'; };
@@ -170,7 +205,48 @@
     return list;
   }
 
-  const api = { PHASES, HUB_AT, REST_AT, select, corridors, view, timeline, at, elapsed, whatIf, objects, hm, signed, f0 };
+  const clock = (ms) => { const d = new Date(ms); return [d.getUTCHours(), d.getUTCMinutes()].map((x) => String(x).padStart(2, '0')).join(':'); };
+  const day = (ms) => { const d = new Date(ms); return [d.getUTCDate(), d.getUTCMonth() + 1].map((x) => String(x).padStart(2, '0')).join('/') + '/' + d.getUTCFullYear(); };
+  /* Object cards for one uploaded trip. kind adds: pred = predicted by the model. ctx.recorded = recorded averages in the same direction, if any. */
+  function tripObjects(v, ctx) {
+    const { ev, ice, charging: c } = v, sp = ctx.specs, e = ctx.energy, rec = ctx.recorded, pc = (x) => Math.round(x * 100) + '%';
+    const P = (l, x) => R(l, x, 'pred'), E = (l, x) => R(l, x, 'est'), A = (l, x) => R(l, x, 'asm'), or = (x, f) => (x == null ? '–' : f(x)), halt = (x) => x.t[STOP] + x.t[IDLE];
+    return [
+      { id: 'ev', name: 'EV bus', tone: 'ev', head: [hm(ev.tat), 'predicted TAT'], rows: [
+        P('Total TAT', min(ev.tat)), E('Charging time', min(ev.t[CHARGING])), P('Moving time', min(ev.moving)), P('Stop + idle time', min(halt(ev))), P('Distance', f0(ev.km) + ' km'),
+        E('Energy used', or(ev.kWh, (x) => f0(x) + ' kWh')), E('Energy per km', or(ev.perKm, (x) => f2(x) + ' kWh/km')), E('Energy cost', or(ev.cost, (x) => '₹' + f0(x))),
+        A('Departure SoC', pc(v.soc.start)), E('Arrival SoC', pc(v.soc.end)) ],
+        note: 'Phase times are predicted from your diesel trip. Charging time and battery level come from the project’s charging rule, using the measured distance.' },
+      { id: 'ice', name: 'ICE bus', tone: 'ice', head: [hm(ice.tat), 'measured TAT'], rows: [
+        R('Total TAT', min(ice.tat)), R('Moving time', min(ice.moving)), R('Idle time', min(ice.t[IDLE])), R('Stop time', min(ice.t[STOP])), R('Distance', f0(ice.km) + ' km'),
+        E('Fuel used', or(ice.litres, (x) => f1(x) + ' L')), E('Fuel economy', or(ice.kmL, (x) => f2(x) + ' km/L')), E('Fuel cost', or(ice.cost, (x) => '₹' + f0(x))) ],
+        note: 'Times and distance are measured from your GPS file. Fuel is estimated by the project’s physics model.' },
+      { id: 'charging', name: 'Charging station', tone: 'ev', head: c.stops ? [min(c.minutes), 'in ' + plural(c.stops, 'charging stop')] : ['No stop', 'needed on this trip'], rows: [
+        E('Charging stops', f0(c.stops)), E('Charging time', min(c.minutes)), E('Energy needed for the trip', f0(c.tripEnergyKWh) + ' kWh'), E('Range at departure', f0(c.rangeKm) + ' km'),
+        A('Charger power', f0(sp.chargerKW) + ' kW'), A('Battery capacity', f0(sp.batteryKWh) + ' kWh'), A('Energy use', f2(sp.kWhPerKm) + ' kWh/km'), A('Charging efficiency', pc(sp.chargingEff)), NO('Wait / queue time') ],
+        note: 'Worked out with the project’s charging rule (charging_time.py). Waiting for a free charger is not included.' + (c.stops > 1 ? ' The scene shows the ' + c.stops + ' stops as one.' : '') },
+      { id: 'rest', name: 'Rest stop', tone: 'both', head: [min(halt(ev)) + ' EV', min(halt(ice)) + ' ICE'], rows: [
+        P('EV stop time', min(ev.t[STOP])), P('EV idle time', min(ev.t[IDLE])), R('ICE stop time', min(ice.t[STOP])), R('ICE idle time', min(ice.t[IDLE])), P('Difference, EV against ICE', signed(halt(ev) - halt(ice)) + ' min') ],
+        note: 'The scene groups all stops and idling into one place.' },
+      { id: 'route', name: 'Highway', tone: 'both', head: [f0(ice.km) + ' km', v.from ? v.cor : 'route not recognised'], rows: [
+        R('Distance, ICE', f0(ice.km) + ' km'), P('Distance, EV', f0(ev.km) + ' km'), R('Moving time, ICE', min(ice.moving)), P('Moving time, EV', min(ev.moving)),
+        R('Average moving speed, ICE', or(ice.speed, (x) => f1(x) + ' km/h')), P('Average moving speed, EV', or(ev.speed, (x) => f1(x) + ' km/h')), ...(v.dh == null ? [] : [A('Net elevation change', f0(Math.abs(v.dh)) + ' m')]) ],
+        note: v.warning || undefined },
+      { id: 'depot', name: 'Depot and platforms', tone: 'both', head: Number.isFinite(v.start) ? [clock(v.start), 'departure on ' + day(v.start)] : ['Departure', 'time not recorded'], rows: [
+        ...(v.from ? [R('Departs from', v.from)] : []), R('GPS points used', f0(v.points)), NO('Bay occupancy'), NO('Boarding time'), NO('Alighting time') ],
+        note: 'Boarding and alighting are animated for context only. They are outside TAT in this project, so the clock does not run.' },
+      { id: 'terminal', name: 'Destination terminal', tone: 'both', head: [v.to || 'Trip end', Number.isFinite(v.end) ? 'diesel bus arrived ' + clock(v.end) : 'end of the trip'], rows: [
+        R('This trip, ICE', min(ice.tat)), P('This trip, EV', min(ev.tat)),
+        ...(rec && rec.ice.n ? [R('Recorded average, ICE', min(rec.ice.tat) + ' (' + plural(rec.ice.n, 'trip') + ')')] : []), ...(rec && rec.ev.n ? [R('Recorded average, EV', min(rec.ev.tat) + ' (' + plural(rec.ev.n, 'trip') + ')')] : []) ],
+        note: rec ? 'Recorded averages are for the same direction, from the Recorded trips page.' : 'There are no recorded trips to compare with on this route.' },
+      { id: 'fuel', name: 'Fuel station', tone: 'ice', head: [or(ice.litres, (x) => f1(x) + ' L'), 'estimated fuel for this trip'], rows: [
+        E('Fuel burned', or(ice.litres, (x) => f1(x) + ' L')), A('Diesel price', '₹' + e.dieselPrice + '/L'), E('Fuel cost', or(ice.cost, (x) => '₹' + f0(x))), NO('Refuelling time') ],
+        note: 'A GPS file does not say when a bus refuels. The refuelling animation is illustrative and adds nothing to TAT.' },
+      { id: 'maintenance', name: 'Maintenance and wash bay', tone: 'none', head: ['No data', 'scenery only'], rows: [NO('Downtime'), NO('Vehicles serviced'), NO('Washing time')], note: 'A GPS file holds no maintenance data.' },
+    ];
+  }
+
+  const api = { PHASES, HUB_AT, REST_AT, select, corridors, view, timeline, at, elapsed, whatIf, objects, tripView, tripObjects, socAt, hm, signed, f0 };
   root.DepotData = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
