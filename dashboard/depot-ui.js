@@ -5,16 +5,16 @@
   const host = document.getElementById('depot'); if (!host || !window.DepotData) return;
   const D = window.DepotData, PH = D.PHASES, $ = (s) => host.querySelector(s), $$ = (s) => [...host.querySelectorAll(s)];
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, P = window.TATPop;
   const KIND = { rec: 'Recorded', est: 'Estimated', asm: 'Assumed', no: '' };
   // Replay layout in seconds at 1×. Only `trip` has recorded minutes behind it; the rest is untimed animation.
   const T = { board: 1.8, trip: 11, alight: 1.8, back: 6 }, TOTAL = T.board + T.trip + T.alight + T.back;
   const s = { trips: window.TAT_TRIPS || [], strict: false, cor: null, mode: 'both', sel: null, clock: 0, playing: !calm, speed: 1, specs: null };
-  let v, tl, objs, scene = null, span = 1, lastPhase = '';
+  let v, all = [], tl, objs, scene = null, span = 1, lastPhase = '';
 
   host.innerHTML = `
   <div class="dp-top">
-    <div><h1 id="dp-verdict"></h1><p id="dp-why" class="dp-sub"></p></div>
+    <div><h1><span id="dp-verdict"></span> <button class="info" data-pop="tat" aria-label="What TAT means">i</button></h1><p id="dp-why" class="dp-sub"></p></div>
     <div class="dp-seg" role="group" aria-label="Show"><button data-mode="ev"><i class="dot ev"></i>EV</button><button data-mode="ice"><i class="dot ice"></i>ICE</button><button data-mode="both">Compare</button></div>
   </div>
   <div class="dp-cors" role="group" aria-label="Corridor"></div>
@@ -58,7 +58,7 @@
     if (!views.some((x) => x.cor === s.cor)) { // start on the busiest corridor that includes charging
       s.cor = [...views].sort((a, b) => (b.charging.stops > 0) - (a.charging.stops > 0) || b.rows.length - a.rows.length)[0].cor;
     }
-    v = views.find((x) => x.cor === s.cor); tl = { ev: D.timeline(v.ev), ice: D.timeline(v.ice) }; span = Math.max(tl.ev.total, tl.ice.total);
+    all = views; v = views.find((x) => x.cor === s.cor); tl = { ev: D.timeline(v.ev), ice: D.timeline(v.ice) }; span = Math.max(tl.ev.total, tl.ice.total);
     objs = D.objects(v, ctx());
     drawHead(views); drawKpis(); drawTracks(); drawBars(); drawWhatIf(); drawPanel(); drawBusCards(); lastPhase = ''; tick();
   }
@@ -66,12 +66,14 @@
 
   function drawHead(views) {
     const g = Math.abs(Math.round(v.gap)), c = v.ev.t[0], rest = v.gap - c;
-    $('#dp-verdict').innerHTML = v.winner ? `The <b class="${v.winner.toLowerCase()}">${v.winner} bus</b> is ${g} min faster on ${esc(v.cor)}` : `EV and ICE take the same time on ${esc(v.cor)}`;
+    const head = $('#dp-verdict'), was = head.textContent;
+    head.innerHTML = v.winner ? `The <b class="${v.winner.toLowerCase()}">${v.winner} bus</b> is ${g} min faster on ${esc(v.cor)}` : `EV and ICE take the same time on ${esc(v.cor)}`;
     $('#dp-why').textContent = c > 0
       ? `EV TAT includes ${D.f0(c)} min of charging on average. Leaving charging out, the EV would be ${Math.abs(Math.round(rest))} min ${rest > 0 ? 'slower' : 'faster'}.`
       : 'No EV trip here needed a charging stop. TAT is the full trip time, from departure to arrival.';
     $('.dp-cors').innerHTML = views.map((x) => `<button data-cor="${esc(x.cor)}" aria-pressed="${x.cor === s.cor}"><span>${esc(x.cor)}</span><b class="${(x.winner || '').toLowerCase()}">${gapText(x)}</b></button>`).join('');
-    $('#dp-basis').textContent = `Average minutes per trip on ${v.cor}: ${v.ev.n} EV and ${v.ice.n} ICE trips${v.strict ? ', same-day pairs only' : ''}. The highlighted phase follows the replay.`;
+    if (was && was !== head.textContent) { P.enter(head.parentNode, 8, 420); P.enter($('#dp-why'), 8, 420); }
+    $('#dp-basis').textContent = `Average minutes per trip on ${v.cor}: ${v.ev.n} EV and ${v.ice.n} ICE trips${v.strict ? ', same-day pairs only' : ''}. The highlighted phase follows the replay. Click a phase for details.`;
   }
   const shown = {};
   function count(el, key, to, fmt) {
@@ -81,10 +83,10 @@
   function drawKpis() {
     const win = v.winner;
     $('.dp-kpis').innerHTML = `
-      <div class="dp-kpi ev ${win === 'EV' ? 'win' : ''}"><span>EV TAT${win === 'EV' ? '<em>Faster</em>' : ''}</span><strong><b data-k="ev"></b> min</strong><small>${D.hm(v.ev.tat)}</small></div>
-      <div class="dp-kpi ice ${win === 'ICE' ? 'win' : ''}"><span>ICE TAT${win === 'ICE' ? '<em>Faster</em>' : ''}</span><strong><b data-k="ice"></b> min</strong><small>${D.hm(v.ice.tat)}</small></div>
-      <div class="dp-kpi"><span>EV against ICE</span><strong><b data-k="gap"></b> min</strong><small>${v.gap > 0 ? '+' : v.gap < 0 ? '−' : ''}${Math.abs(v.pct).toFixed(1)}% of ICE TAT</small></div>
-      <div class="dp-kpi"><span>Trips recorded</span><strong class="two"><i class="dot ev"></i><b data-k="nev"></b><i class="dot ice"></i><b data-k="nice"></b></strong><small>Trips per day is not in the data</small></div>`;
+      <button data-pop="kpi" data-id="ev" class="dp-kpi ev ${win === 'EV' ? 'win' : ''}"><span>EV TAT${win === 'EV' ? '<em>Faster</em>' : ''}</span><strong><b data-k="ev"></b> min</strong><small>${D.hm(v.ev.tat)}</small></button>
+      <button data-pop="kpi" data-id="ice" class="dp-kpi ice ${win === 'ICE' ? 'win' : ''}"><span>ICE TAT${win === 'ICE' ? '<em>Faster</em>' : ''}</span><strong><b data-k="ice"></b> min</strong><small>${D.hm(v.ice.tat)}</small></button>
+      <button data-pop="kpi" data-id="gap" class="dp-kpi"><span>EV against ICE</span><strong><b data-k="gap"></b> min</strong><small>${v.gap > 0 ? '+' : v.gap < 0 ? '−' : ''}${Math.abs(v.pct).toFixed(1)}% of ICE TAT</small></button>
+      <button data-pop="kpi" data-id="trips" class="dp-kpi"><span>Trips recorded</span><strong class="two"><i class="dot ev"></i><b data-k="nev"></b><i class="dot ice"></i><b data-k="nice"></b></strong><small>${v.ev.days} EV days, ${v.ice.days} ICE days</small></button>`;
     const k = (n) => $(`[data-k=${n}]`);
     count(k('ev'), 'ev', v.ev.tat, D.f0); count(k('ice'), 'ice', v.ice.tat, D.f0); count(k('gap'), 'gap', v.gap, D.signed); count(k('nev'), 'nev', v.ev.n, D.f0); count(k('nice'), 'nice', v.ice.n, D.f0);
   }
@@ -92,14 +94,40 @@
   // ---------------------------------------------------------------- breakdown
   const pct = (x) => (x * 100).toFixed(3) + '%';
   function barRow(id, label, t, total, max) {
-    return `<div class="dp-bar ${id}"><span class="dp-bl">${label}<b>${D.f0(total)} min</b></span><div class="dp-bt">${PH.map((p, i) => (t[i] > 0 ? `<i class="ph${i}" data-b="${id}" data-p="${i}" style="width:${pct(t[i] / max)}" title="${p.label}: ${D.f0(t[i])} min"><s></s><u>${t[i] / max > 0.07 ? p.short + ' ' + D.f0(t[i]) : ''}</u></i>` : '')).join('')}</div></div>`;
+    return `<div class="dp-bar ${id}"><span class="dp-bl">${label}<b>${D.f0(total)} min</b></span><div class="dp-bt">${PH.map((p, i) => (t[i] > 0 ? `<i class="ph${i}" data-pop="phase" data-b="${id}" data-p="${i}" style="width:${pct(t[i] / max)}" title="${p.label}: ${D.f0(t[i])} min"><s></s><u>${t[i] / max > 0.07 ? p.short + ' ' + D.f0(t[i]) : ''}</u></i>` : '')).join('')}</div></div>`;
   }
   function drawBars() {
-    const max = Math.max(v.ev.tat, v.ice.tat);
+    const max = Math.max(v.ev.tat, v.ice.tat), old = {}; $$('.dp-bars i[data-b]').forEach((b) => { old[b.dataset.b + b.dataset.p] = b.style.width; });
     $('.dp-bars').innerHTML = barRow('ev', 'EV', v.ev.t, v.ev.tat, max) + barRow('ice', 'ICE', v.ice.t, v.ice.tat, max);
-    $('.dp-table tbody').innerHTML = PH.map((p, i) => `<tr data-r="${i}"><th scope="row"><i class="sw ev ph${i}"></i><i class="sw ice ph${i}"></i>${p.label}</th><td data-t="ev">${D.f0(v.ev.t[i])} min</td><td data-t="ice">${D.f0(v.ice.t[i])} min</td><td>${D.signed(v.ev.t[i] - v.ice.t[i])} min</td></tr>`).join('')
+    $$('.dp-bars i[data-b]').forEach((b) => P.animate(b, [{ width: old[b.dataset.b + b.dataset.p] || '0%' }, { width: b.style.width }], 700));
+    $('.dp-table tbody').innerHTML = PH.map((p, i) => `<tr data-r="${i}"><th scope="row"><i class="sw ev ph${i}"></i><i class="sw ice ph${i}"></i><button data-pop="phase" data-p="${i}">${p.label}</button></th><td data-t="ev">${D.f0(v.ev.t[i])} min</td><td data-t="ice">${D.f0(v.ice.t[i])} min</td><td>${D.signed(v.ev.t[i] - v.ice.t[i])} min</td></tr>`).join('')
       + `<tr class="tot"><th scope="row">Total TAT</th><td>${D.f0(v.ev.tat)} min</td><td>${D.f0(v.ice.tat)} min</td><td>${D.signed(v.gap)} min</td></tr>`;
   }
+
+  // ---------------------------------------------------------------- pop-ups: the same figures as above, one level deeper
+  const pair = (name, note, a, b, max) => `<div class="pop-row"><b>${esc(name)}</b><span>${note}</span>${[['EV', '', a], ['ICE', ' i', b]].map(([l, c, m]) => (m == null ? '' : `<div class="bar${c}"><span>${l}</span><s style="width:${pct(m / (max || 1))}"></s><u>${D.f0(m)} min</u></div>`)).join('')}</div>`;
+  const two = (a, sa, b, sb) => `<div class="pop-two"><div class="e"><span>EV</span><b>${a}</b><small>${sa}</small></div><div class="i"><span>ICE</span><b>${b}</b><small>${sb}</small></div></div>`;
+  const basis = () => v.cor + (v.strict ? ' · same-day pairs only' : '');
+  P.define('kpi', (el) => {
+    const id = el.dataset.id;
+    if (id === 'gap') {
+      const g = PH.map((p, i) => [p.label, v.ev.t[i] - v.ice.t[i]]), lo = Math.min(0, ...g.map((x) => x[1])), hi = Math.max(0, ...g.map((x) => x[1])), w = hi - lo || 1, z = -lo / w, top = [...g].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 2).map((x) => `${x[0].toLowerCase()} (${D.signed(x[1])} min)`).join(' and ');
+      return { title: v.winner ? `Why the ${v.winner} bus is ${Math.abs(Math.round(v.gap))} min faster` : 'EV and ICE take the same time', sub: basis(),
+        body: `<p>EV minutes minus ICE minutes in each phase. <b class="ice-t">Right of the line</b>, the EV takes longer. <b class="ev-t">Left</b>, it saves time. The two largest differences are ${top}.</p>`
+          + g.map(([l, m]) => `<div class="pop-gap" style="--z:${pct(z)}"><span>${l}</span><div><s class="${m < 0 ? 'm' : ''}" style="left:${pct((Math.min(0, m) - lo) / w)};width:${pct(Math.abs(m) / w)}"></s></div><b>${D.signed(m)} min</b></div>`).join('')
+          + `<div class="pop-gap sum"><span>Total</span><span></span><b>${D.signed(v.gap)} min</b></div>` };
+    }
+    if (id === 'trips') return { title: 'Trips behind these averages', sub: basis(), body: two(v.ev.n, `on ${v.ev.days} days`, v.ice.n, `on ${v.ice.days} days`)
+      + v.directions.map((d) => `<div class="pop-row"><b>${esc(d.dir)}</b><span>${d.ev.n} EV · ${d.ice.n} ICE</span></div>`).join('') + `<div class="pop-row"><b>First to last recording</b><span>${v.dates.map((d) => d.split('-').reverse().join('/')).join(' to ')}</span></div><p class="note" style="margin-top:14px">This is a small sample, so one unusual trip can move an average. Trips per day is not in the data.</p>` };
+    const x = v[id], ms = x.rows.map((r) => r.tripH * 60), name = id === 'ev' ? 'EV' : 'ICE', max = Math.max(...all.map((c) => c[id].tat)), c = id === 'ev' ? '' : ' i';
+    const row = (n, m, note, mx) => `<div class="pop-row"><b>${esc(n)}</b><span>${note}</span><div class="bar${c}"><span>${name}</span><s style="width:${pct(m / mx)}"></s><u>${D.f0(m)} min</u></div></div>`, dirs = v.directions.filter((d) => d[id].n), dm = Math.max(...dirs.map((d) => d[id].tat));
+    return { title: `${name} TAT: ${D.hm(x.tat)}`, sub: basis(), body: `<p>Average of ${x.n} recorded ${name} trip${x.n === 1 ? '' : 's'}. The shortest took ${D.hm(Math.min(...ms))}, the longest ${D.hm(Math.max(...ms))}.</p><h3>By direction</h3>${dirs.map((d) => row(d.dir, d[id].tat, d[id].n + (d[id].n === 1 ? ' trip' : ' trips'), dm)).join('')}<h3>Other corridors</h3>${all.filter((k) => k !== v).map((k) => row(k.cor, k[id].tat, D.f0(k[id].km) + ' km', max)).join('')}` };
+  });
+  function phasePop(i) {
+    const p = PH[i], max = Math.max(...all.flatMap((c) => [c.ev.t[i], c.ice.t[i]])), share = (x) => Math.round(x.t[i] / x.tat * 100) + '% of its TAT', step = (j) => PH[j] && { label: PH[j].label, open: () => phasePop(j) };
+    return { title: p.label, sub: basis(), prev: step(i - 1), next: step(i + 1), body: `<p>${p.what}</p><p class="rule">${p.rule}</p>${two(D.f0(v.ev.t[i]) + ' min', share(v.ev), D.f0(v.ice.t[i]) + ' min', share(v.ice))}<h3>On every corridor</h3>${all.map((c) => pair(c.cor, D.signed(c.ev.t[i] - c.ice.t[i]) + ' min', c.ev.t[i], c.ice.t[i], max)).join('')}` };
+  }
+  P.define('phase', (el) => phasePop(+el.dataset.p));
 
   // ---------------------------------------------------------------- charging what-if
   const SL = [['chargerKW', 'Charger power', 'kW', 60, 360, 10], ['batteryKWh', 'Battery capacity', 'kWh', 250, 600, 1], ['kWhPerKm', 'Energy use', 'kWh/km', 0.8, 1.8, 0.05]];
@@ -112,7 +140,7 @@
   function whatIf() {
     const w = D.whatIf(v, s.specs, rule()), soc = ctx().soc, n = Math.round(w.gap);
     SL.forEach(([k, , u]) => { $(`[data-o=${k}]`).textContent = (+s.specs[k]).toLocaleString('en-IN', { maximumFractionDigits: 2 }) + ' ' + u; });
-    const max = Math.max(w.tat, v.ev.tat, v.ice.tat), bar = (c, l, a, z) => `<div class="dp-bar ${c}"><span class="dp-bl">${l}<b>${D.f0(a + z)} min</b></span><div class="dp-bt">${z > 0 ? `<i class="ph0" style="width:${pct(z / max)}" title="Charging: ${D.f0(z)} min"><u>${z / max > 0.08 ? 'Charging ' + D.f0(z) : ''}</u></i>` : ''}<i class="ph6" style="width:${pct(a / max)}" title="All other phases: ${D.f0(a)} min"><u>All other phases ${D.f0(a)}</u></i></div></div>`;
+    const max = Math.max(w.tat, v.ev.tat, v.ice.tat), bar = (c, l, a, z) => `<div class="dp-bar ${c}"><span class="dp-bl">${l}<b>${D.f0(a + z)} min</b></span><div class="dp-bt">${z > 0 ? `<i class="ph0" style="width:${pct(z / max)}" title="Charging: ${D.f0(z)} min"><u>${z / max > 0.13 ? 'Charging ' + D.f0(z) : z / max > 0.04 ? D.f0(z) : ''}</u></i>` : ''}<i class="ph6" style="width:${pct(a / max)}" title="All other phases: ${D.f0(a)} min"><u>All other phases ${D.f0(a)}</u></i></div></div>`;
     $('.dp-wo').innerHTML = bar('ev', 'EV what-if', w.rest, w.charging) + bar('ev faded', 'EV recorded', w.rest, v.ev.t[0]) + bar('ice', 'ICE recorded', v.ice.tat - v.ice.t[0], v.ice.t[0])
       + `<p><b>${n === 0 ? 'EV and ICE would match.' : `The EV would be ${Math.abs(n)} min ${n > 0 ? 'slower' : 'faster'} than the ICE bus.`}</b> ${w.stops ? `The rule needs ${w.stops} charging stop${w.stops > 1 ? 's' : ''}, ${D.f0(w.charging)} min.` : 'The rule needs no charging stop.'}</p><p class="dp-note">SoC limits stay at the project’s fixed values: depart at ${Math.round(soc.start * 100)}%, never below ${Math.round(soc.min * 100)}%, charge to ${Math.round(soc.target * 100)}%.</p>`;
   }
@@ -131,7 +159,7 @@
     $('.dp-tags').innerHTML = objs.filter((x) => x.id !== 'ev' && x.id !== 'ice').map((x) => `<button tabindex="-1" data-obj="${x.id}" class="${x.id === s.sel ? 'on' : ''}">${x.name}</button>`).join('');
   }
   function select(id, focusPanel) {
-    if (id === s.sel) return; const prev = s.sel; s.sel = id; drawPanel(); if (scene) scene.select(id);
+    if (id === s.sel) return; const prev = s.sel; s.sel = id; drawPanel(); P.enter(panel.firstElementChild.nextElementSibling, 8, 320); if (id) { P.enter(panel.firstElementChild, 8, 320); P.animate(selCard, [{ opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1 }], 260); } if (scene) scene.select(id);
     if (focusPanel) { const f = id ? panel.querySelector('h2') : panel.querySelector(`[data-obj="${prev}"]`); if (f) f.focus({ preventScroll: true }); }
     wake();
   }
@@ -188,8 +216,10 @@
       $$('#dp-breakdown i[data-b]').forEach((b) => b.classList.toggle('on', +b.dataset.p === act(b.dataset.b)));
       $$('.dp-table td[data-t]').forEach((d) => d.classList.toggle('on', +d.parentNode.dataset.r === act(d.dataset.t))); }
   }
-  function drawPlay() { const b = $('.dp-pp'); b.textContent = s.playing ? 'Pause' : 'Play'; b.setAttribute('aria-pressed', s.playing); $$('[data-speed]').forEach((x) => x.setAttribute('aria-pressed', +x.dataset.speed === s.speed)); }
-  function setMode(m) { s.mode = m; host.dataset.mode = m; $$('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === m)); if (scene) scene.setMode(m); wake(); }
+  // The pill behind the chosen option slides to it.
+  function thumbs() { $$('.dp-seg').forEach((g) => { const b = g.querySelector('[aria-pressed=true]'); if (b) { g.style.setProperty('--x', b.offsetLeft + 'px'); g.style.setProperty('--w', b.offsetWidth + 'px'); } }); }
+  function drawPlay() { const b = $('.dp-pp'); b.textContent = s.playing ? 'Pause' : 'Play'; b.setAttribute('aria-pressed', s.playing); $$('[data-speed]').forEach((x) => x.setAttribute('aria-pressed', +x.dataset.speed === s.speed)); thumbs(); }
+  function setMode(m) { s.mode = m; host.dataset.mode = m; $$('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === m)); thumbs(); if (scene) scene.setMode(m); wake(); }
 
   // ---------------------------------------------------------------- overlay: tags, cards, dotted connectors
   let tipAt = null;
@@ -231,11 +261,11 @@
     else if (e.target.dataset.s) { s.specs[e.target.dataset.s] = +e.target.value; whatIf(); }
   });
   for (const [n, on] of [['focusin', 1], ['focusout', 0], ['pointerover', 1], ['pointerout', 0]]) panel.addEventListener(n, (e) => { const b = e.target.closest('[data-obj]'); if (b && scene) { scene.hover(on ? b.dataset.obj : null); wake(); } });
-  const onKey = (e) => { if (e.key === 'Escape' && s.sel) select(null, panel.contains(document.activeElement)); };
+  const onKey = (e) => { if (e.key === 'Escape' && s.sel && !P.isOpen) select(null, panel.contains(document.activeElement)); };
   const onView = (e) => { const d = e.detail, same = d.trips === s.trips && d.strict === s.strict && (d.cor === 'All' || d.cor === s.cor); if (same) return; s.trips = d.trips; s.strict = d.strict; if (d.cor !== 'All') s.cor = d.cor; recompute(); wake(); };
   const onScenario = () => { s.specs = null; recompute(); };
   window.addEventListener('keydown', onKey); window.addEventListener('tat-view', onView); window.addEventListener('tat-scenario-change', onScenario); document.addEventListener('visibilitychange', wake);
-  canvas.addEventListener('pointermove', wake); canvas.addEventListener('pointerdown', wake); const ro = new ResizeObserver(wake); ro.observe(wrapEl);
+  canvas.addEventListener('pointermove', wake); canvas.addEventListener('pointerdown', wake); const ro = new ResizeObserver(() => { thumbs(); wake(); }); ro.observe(wrapEl);
 
   drawPlay(); recompute(); setMode('both'); wake();
   let gone = false;

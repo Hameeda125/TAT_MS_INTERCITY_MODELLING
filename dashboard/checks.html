@@ -76,10 +76,12 @@ a{color:var(--series-1)}
 </style>
 <script defer src="live-update.js"></script>
 <link rel="stylesheet" href="study.css">
+<link rel="stylesheet" href="smooth.css">
+<script src="smooth.js"></script>
 </head>
 <body>
+<nav aria-label="Dashboard pages" style="padding:12px 24px;font:14px system-ui;display:flex;gap:20px"><b class="institute">IIT Madras <span>/</span> Transport research</b><a href="study.html">Study overview</a><a href="estimator.html">Trip dashboard</a><a href="energy.html">Recorded trips</a><a aria-current="page" href="checks.html">Model health</a></nav>
 <div class="viz-root"><div class="wrap">
-  <p class="small"><a href="study.html">Study overview</a> · <a href="estimator.html">EV TAT Estimator</a> · <a href="energy.html">Recorded trips</a></p>
   <h1>Model health</h1>
   <p class="sub">How accurate each way of estimating electric-bus TAT is on today's data, whether the saved models are up to date, and data-quality checks. Regenerated from the GitHub repositories on every push.</p>
   <p class="small" id="prov"></p>
@@ -95,13 +97,13 @@ a{color:var(--series-1)}
 
   <div class="grid two" style="margin-top:14px">
     <div class="card">
-      <h2>Which estimator is most accurate?</h2>
+      <h2>Which estimator is most accurate?<button class="info" data-pop="accuracy" aria-label="How accuracy is measured">i</button></h2>
       <p class="small">EV TAT error, RMSE in minutes (lower is better). Baselines and hybrid are scored with leave-one-EV-trip-out on today's data; saved DL/ML use their own saved pair-LOPO results.</p>
       <div id="benchChart"></div>
       <details><summary>Table view</summary><div id="benchTbl"></div></details>
     </div>
     <div class="card">
-      <h2>Actual vs estimated EV TAT</h2>
+      <h2>Actual vs estimated EV TAT<button class="info" data-pop="scatter" aria-label="How to read this chart">i</button></h2>
       <p class="small">Each point is one EV–ICE pair. The diagonal is a perfect estimate.</p>
       <div class="legend"><span><i class="key" style="background:var(--series-1)"></i>Hybrid benchmark</span><span><i class="key" style="background:var(--series-2)"></i>ICE identity (EV = ICE)</span><span><i class="keyline" style="background:var(--axis)"></i>Perfect estimate</span></div>
       <div id="scatter"></div>
@@ -110,7 +112,7 @@ a{color:var(--series-1)}
 
   <div class="grid two" style="margin-top:14px">
     <div class="card">
-      <h2>Where does the EV–ICE gap come from?</h2>
+      <h2>Where does the EV–ICE gap come from?<button class="info" data-pop="gap" aria-label="What the three parts mean">i</button></h2>
       <p class="small">Mean EV minus ICE minutes per pair, by route. Positive = EV slower.</p>
       <div class="legend"><span><i class="key" style="background:var(--phase-a)"></i>Charging</span><span><i class="key" style="background:var(--phase-b)"></i>Stop + idle (dwell)</span><span><i class="key" style="background:var(--phase-c)"></i>Moving</span></div>
       <div id="gap"></div>
@@ -124,7 +126,7 @@ a{color:var(--series-1)}
   </div>
 
   <div class="grid two" style="margin-top:14px">
-    <div class="card"><h2>Data &amp; method checks</h2><div class="scroll" id="qc"></div></div>
+    <div class="card"><h2>Data &amp; method checks<button class="info" data-pop="severity" aria-label="What the checks are for">i</button></h2><div class="scroll" id="qc"></div></div>
     <div class="card"><h2>Model freshness</h2><p class="small">Are the saved models trained on the training data now in the repository?</p><div class="scroll" id="fresh"></div></div>
   </div>
 
@@ -163,7 +165,7 @@ function init(data){
   $('#banner').replaceChildren(b);
   const fs=$('#fScope');['STRICT','NONSTRICT','COMBINED'].forEach(x=>fs.appendChild(el('option',{value:x,text:x})));
   const fr2=$('#fRoute');fr2.appendChild(el('option',{value:'ALL',text:'All routes'}));D.route_parameters.forEach(r=>fr2.appendChild(el('option',{value:r.route,text:r.route})));
-  fs.onchange=()=>{scope=fs.value;render()};fr2.onchange=()=>{route=fr2.value;render()};
+  fs.onchange=()=>{scope=fs.value;TATPop.swap(render)};fr2.onchange=()=>{route=fr2.value;TATPop.swap(render)};
   render();
 }
 
@@ -253,10 +255,29 @@ function renderFresh(){
   $('#fresh').replaceChildren(table([{h:'Status',f:r=>sevNode(r.status==='STALE'?'high':r.status==='CURRENT'?'ok':'low')},{h:'Model set',f:r=>{const d=el('div');d.append(el('div',{text:r.artifact.replace(/^models\//,'').replace(/\/training_manifest\.json$|\/[^/]*Manifest\.xlsx$/,'')}),el('div',{class:'small',text:r.method}));return d}},{h:'Trained rows',k:'trained_rows',n:1}],D.freshness.items));
 }
 function renderPairs(P){
-  $('#pairs').replaceChildren(table([{h:'Pair',k:'pair_id'},{h:'Class',k:'pair_class'},{h:'Route',k:'route'},{h:'EV date',k:'ev_date'},{h:'ICE date',k:'ice_date'},
+  $('#pairs').replaceChildren(table([{h:'Pair',f:r=>el('button',{type:'button','data-pair':r.pair_key,text:r.pair_id})},{h:'Class',k:'pair_class'},{h:'Route',k:'route'},{h:'EV date',k:'ev_date'},{h:'ICE date',k:'ice_date'},
     {h:'Dist (km)',f:r=>f0(r.ev_distance_km),n:1},{h:'EV TAT',f:r=>f0(r.ev_tat_min),n:1},{h:'ICE TAT',f:r=>f0(r.ice_tat_min),n:1},
     {h:'EV charging',f:r=>f0(r.ev_charging_min),n:1},{h:'Hybrid est.',f:r=>f0(r.pred_hybrid_route_dwell),n:1},{h:'Error',f:r=>f0(r.pred_hybrid_route_dwell-r.ev_tat_min),n:1}],P));
 }
+
+/* Pop-ups. Every figure comes from the pair row itself. */
+const bars=(rows)=>{const m=Math.max(...rows.flatMap(r=>[r[1],r[2]]),1);return rows.map(([n,a,b])=>{const d=Math.round(a-b)||0;return `<div class="pop-row"><b>${n}</b><span>${d>0?'+':''}${d} min</span><div class="bar"><span>EV</span><s style="width:${a/m*100}%"></s><u>${f0(a)} min</u></div><div class="bar i"><span>ICE</span><s style="width:${b/m*100}%"></s><u>${f0(b)} min</u></div></div>`}).join('')};
+function openPair(key){
+  const P=scoped(),i=P.findIndex(p=>p.pair_key===key),p=P[i];if(!p)return null;
+  const step=q=>q&&{label:q.pair_id,open:()=>openPair(q.pair_key)},err=p.pred_hybrid_route_dwell-p.ev_tat_min;
+  return{title:p.pair_id+' · '+p.route,sub:`${p.pair_class==='STRICT'?'Strict pair':'Non-strict pair'} · EV ${p.ev_date} ${p.ev_start.slice(0,5)} · ICE ${p.ice_date} ${p.ice_start.slice(0,5)}`,prev:step(P[i-1]),next:step(P[i+1]),
+    body:`<div class="pop-two"><div class="e"><span>EV TAT</span><b>${f0(p.ev_tat_min)} min</b><small>${f0(p.ev_distance_km)} km</small></div><div class="i"><span>ICE TAT</span><b>${f0(p.ice_tat_min)} min</b><small>${f0(p.ice_distance_km)} km</small></div></div>`
+      +bars([['Moving',p.ev_moving_min,p.ice_moving_min],['Stop and idle',p.ev_dwell_min,p.ice_dwell_min],['Charging / refuelling',p.ev_charging_min,Math.max(0,p.ice_tat_min-p.ice_moving_min-p.ice_dwell_min)]])
+      +(p.pred_hybrid_route_dwell==null?'':`<h3>Hybrid estimate</h3><p>The hybrid benchmark estimated ${f0(p.pred_hybrid_route_dwell)} min for the EV, ${Math.abs(err)<.5?'matching the recording':f0(Math.abs(err))+' min '+(err>0?'too long':'too short')}.</p>`)};
+}
+$('#pairs').addEventListener('click',e=>{const b=e.target.closest('tr')?.querySelector('[data-pair]');if(b)TATPop.open(()=>openPair(b.dataset.pair))});
+const X={
+  accuracy:['How accuracy is measured','<p>Each method estimates an EV trip whose real time is known. The miss, in minutes, is its error.</p><p><b>RMSE</b> averages the errors but counts big misses more. <b>MAE</b> is the plain average miss. Lower is better for both.</p><p><b>Leave-one-EV-trip-out</b> hides a whole EV recording from the method before testing on it. <b>Pair-LOPO</b> hides one pair only, so the same EV recording can still be in the training data. That can make a score look better than it is.</p><p class="rule">Hybrid benchmark = ICE moving time × the route’s EV/ICE moving-time ratio + dwell + charging</p>'],
+  scatter:['How to read this chart','<p>Each dot is one estimate for one EV–ICE pair. The further right, the longer the real EV trip. The higher, the longer the estimate.</p><p>A dot <b>on the line</b> is a perfect estimate. <b>Above</b> it the estimate was too long, <b>below</b> it too short.</p><p>The amber dots show what happens if you simply assume the EV takes as long as the diesel bus.</p>'],
+  gap:['What the three parts mean','<p>Every bar is EV minutes minus ICE minutes, averaged over the pairs on that route. Right of zero, the EV took longer.</p><p><b>Charging</b> is the EV’s charging time. <b>Stop + idle</b> is time standing still. <b>Moving</b> is all driving time.</p>'],
+  severity:['What the checks are for','<p>These checks run each time the site is rebuilt. They look for problems in the recordings, and in how the models were tested, that could mislead you.</p><p><b>High</b> can change a conclusion. <b>Medium</b> and <b>Low</b> are worth knowing about. <b>OK</b> passed.</p>'],
+};
+Object.entries(X).forEach(([id,[title,body]])=>TATPop.define(id,()=>({title,body})));
 
 if(window.TAT_DATA)init(window.TAT_DATA);
 else fetch('data/dashboard_data.json',{cache:'no-store'}).then(r=>r.json()).then(init).catch(e=>{document.querySelector('.wrap').appendChild(el('p',{text:'Could not load dashboard_data.json: '+e}))});

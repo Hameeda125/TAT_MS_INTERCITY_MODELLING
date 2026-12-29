@@ -41,6 +41,7 @@ Open http://127.0.0.1:8765 . The workflow performs the same build/test sequence.
 * Predictions: the existing FULL_DL model, exported with its scalers, feature/target order and five saved weight sets. ReLU hidden layers and nonnegative output postprocessing match `src/dl/full_dl.py`.
 * Final TAT: predicted six noncharging phase times plus the common charging rule. Direct TAT output is retained separately. Changing the backend architecture/processing rules requires corresponding adapter validation.
 * Energy/cost/emissions: physics-derived estimates, not measured electricity/fuel consumption or neural-network predictions.
+* Pop-ups, the page guide and all page motion live in `dashboard/smooth.js` and `dashboard/smooth.css`. Add a pop-up with `TATPop.define(id, fn)` and open it from any element with `data-pop="id"`. Motion is switched off when the visitor's system asks for reduced motion.
 * Reported median absolute error is a saved pair-LOPO evaluation metric, not a confidence interval or guaranteed bound. Repeated EV trips can make pair-level validation optimistic; Model health exposes this limitation.
 * 108 records in the initial dataset are two records for each of 54 pairs; they are not 108 independent recordings.
 

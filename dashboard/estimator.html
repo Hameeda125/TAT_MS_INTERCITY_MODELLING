@@ -13,6 +13,8 @@
 <script defer src="reports.js"></script>
 <script defer src="live-update.js"></script>
 <link rel="stylesheet" href="study.css">
+<link rel="stylesheet" href="smooth.css">
+<script src="smooth.js"></script>
 </head>
 <body>
 <nav aria-label="Dashboard pages" style="padding:12px 24px;font:14px system-ui;display:flex;gap:20px;background:#173d2c"><b class="institute">IIT Madras <span>/</span> Transport research</b><a style="color:white" href="study.html">Study overview</a><a aria-current="page" style="color:white" href="estimator.html">Trip dashboard</a><a style="color:white" href="energy.html">Recorded trips</a><a style="color:white" href="checks.html">Model health</a></nav>
@@ -129,7 +131,7 @@ select option{background:var(--card);color:var(--ink)}
         <h1 style="margin:0;font-family:Inter,system-ui,sans-serif;font-size:27px;font-weight:600;letter-spacing:-.035em;line-height:1;display:flex;flex-wrap:wrap;gap:0 8px"><span>EV TAT</span><span style="font-weight:500;color:var(--ev)">Estimator</span></h1>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <span title="{{ model.tip }}" style="display:flex;align-items:center;gap:7px;background:var(--ev-soft);color:var(--ev-ink);border-radius:6px;padding:7px 12px;font-size:12px;font-weight:600;white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:var(--ev)"></span>{{ model.chip }}</span>
+        <button class="model-chip" data-pop="model" title="About this model" style="display:flex;align-items:center;gap:7px;background:var(--ev-soft);color:var(--ev-ink);border-radius:6px;padding:7px 12px;font-size:12px;font-weight:600;white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:var(--ev)"></span>{{ model.chip }}</button>
         <div title="Appearance" style="position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--seg);border-radius:6px;padding:3px;width:168px">
           <div style="position:absolute;top:3px;bottom:3px;left:calc(3px + (100% - 6px) * {{ thSeg.f }});width:calc((100% - 6px) / 3);background:var(--seg-on);border-radius:6px;box-shadow:0 2px 8px var(--shadow);transition:left .45s cubic-bezier(.34,1.45,.64,1)"></div>
           <sc-for list="{{ themes }}" as="t" hint-placeholder-count="3">
@@ -361,7 +363,7 @@ select option{background:var(--card);color:var(--ink)}
       </sc-if>
     </section>
 
-    <section class="corridors" id="recorded"><div class="section-head"><div><h2>Recorded corridor performance</h2><p>Average recorded times include charging. Energy uses the active operating assumptions.</p></div><a href="energy.html">Explore recorded trips →</a></div>
+    <section class="corridors" id="recorded"><div class="section-head"><div><h2>Recorded corridor performance<button class="info" data-pop="tat" aria-label="What TAT means">i</button></h2><p>Average recorded times include charging. Energy uses the active operating assumptions.</p></div><a href="energy.html">Explore recorded trips →</a></div>
       <div class="corr-tools">
         <div class="route-buttons" role="group" aria-label="Filter by corridor">
           <sc-for list="{{ corridors }}" as="route"><button aria-pressed="{{ route.active }}" onClick="{{ route.pick }}" title="{{ route.full }}">{{ route.label }}</button></sc-for>

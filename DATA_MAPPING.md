@@ -109,3 +109,13 @@ Departure, minimum and target SoC have no slider because the rule fixes them. A 
 3. **One Bengaluru trip has no charging entry:** Madiwala to Maduravoyal, 20 September 2026 (about 324 km). Model health already flags it as CHG-01.
 4. **Few independent EV trips.** The rows come from 18 EV recordings; one recording can appear as several trips with different start and end points.
 5. **No measured SoC, kWh or litres** in either repository. Energy and fuel are model estimates.
+
+## Pop-ups
+
+| Pop-up | Figures | Source |
+|---|---|---|
+| EV TAT, ICE TAT | Average, shortest, longest, by direction, other corridors | `tripH`, `dir`, `cor` of the same trip rows as the headline |
+| EV against ICE | EV minus ICE minutes per phase | `t[0..6]` averages; they add up to the headline gap |
+| Trips recorded | Trips, recording days, first and last date | Count and `date` of the same rows |
+| Phase | Average minutes, share of TAT, every corridor | `t[phase]`. The rule text restates section B of `phase_segmentation.py` |
+| Trip pair (Model health) | TAT, moving, stop and idle, charging, hybrid estimate | The pair's row in `dashboard_data.json`. ICE refuelling is ICE TAT minus moving minus dwell |

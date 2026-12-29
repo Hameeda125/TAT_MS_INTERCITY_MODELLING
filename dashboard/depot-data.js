@@ -6,13 +6,14 @@
   'use strict';
   // Order of TAT_TRIPS[].t and .d (build_dashboard.js ORDER). Labels follow PHASE_LABEL in tat_estimator.js.
   const PHASES = [
-    { key: 'CHARGING', label: 'Charging / refuelling', short: 'Charging' },
-    { key: 'STOP', label: 'Stop', short: 'Stop' },
-    { key: 'IDLE', label: 'Idle', short: 'Idle' },
-    { key: 'INCH', label: 'Inching', short: 'Inching' },
-    { key: 'ACC', label: 'Acceleration', short: 'Accel' },
-    { key: 'DEC', label: 'Deceleration', short: 'Decel' },
-    { key: 'CRUISE', label: 'Cruise', short: 'Cruise' },
+    // `rule` restates section B of phase_segmentation.py in the pipeline repository (intercity routes).
+    { key: 'CHARGING', label: 'Charging / refuelling', short: 'Charging', what: 'Standing still to charge or refuel. Counted only when the trip log has an entry for it.', rule: 'Trip log entry, matched to the recording' },
+    { key: 'STOP', label: 'Stop', short: 'Stop', what: 'Standing still for a longer halt.', rule: 'Stationary for more than 180 seconds' },
+    { key: 'IDLE', label: 'Idle', short: 'Idle', what: 'Standing still briefly, for example in traffic or at a signal.', rule: 'Stationary for 180 seconds or less' },
+    { key: 'INCH', label: 'Inching', short: 'Inching', what: 'Creeping along very slowly.', rule: 'Speed from 1 to 5 km/h' },
+    { key: 'ACC', label: 'Acceleration', short: 'Accel', what: 'Speeding up.', rule: 'Above 5 km/h, gaining more than 0.14 m/s²' },
+    { key: 'DEC', label: 'Deceleration', short: 'Decel', what: 'Slowing down.', rule: 'Above 5 km/h, losing more than 0.14 m/s²' },
+    { key: 'CRUISE', label: 'Cruise', short: 'Cruise', what: 'Driving at a steady speed.', rule: 'Above 5 km/h, speed changing by 0.14 m/s² or less' },
   ];
   const [CHARGING, STOP, IDLE, INCH, ACC, DEC, CRUISE] = [0, 1, 2, 3, 4, 5, 6];
   // Where the replay places its two halts, as a share of the route. Schematic: the

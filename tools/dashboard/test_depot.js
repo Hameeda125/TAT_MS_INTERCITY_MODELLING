@@ -25,4 +25,11 @@ for (const strict of [false, true]) for (const cor of D.corridors(trips)) {
   assert.ok(!/NaN|undefined|Infinity/.test(text), text);
   console.log((strict ? 'same-day ' : 'all      ') + cor, 'EV', v.ev.tat.toFixed(1), 'ICE', v.ice.tat.toFixed(1), 'gap', v.gap.toFixed(1), 'what-if', w.tat.toFixed(1));
 }
+// Pop-ups: every phase is explained, and every trigger in the built pages has something to open.
+D.PHASES.forEach((p) => assert.ok(p.what && p.rule, p.key + ' has no explanation'));
+const read = (f) => fs.readFileSync(path.join(site, f), 'utf8'), pages = ['energy.html', 'estimator.html', 'checks.html', 'study.html'];
+const code = pages.map(read).join('') + read('smooth.js') + read('depot-ui.js');
+for (const f of pages) assert.ok(/smooth\.js/.test(read(f)) && /smooth\.css/.test(read(f)), f + ' does not load the shared pop-ups');
+const defined = new Set([...code.matchAll(/(?:defs\.|P\.define\('|^  )(\w+)(?: = |', |:\[')/gm)].map((m) => m[1]));
+for (const [, id] of code.matchAll(/<\w+[^>]*? data-pop="(\w+)"/g)) assert.ok(defined.has(id), 'no pop-up called ' + id);
 console.log('PASS: depot averages, phase totals, replay clock, charging what-if and object cards');
