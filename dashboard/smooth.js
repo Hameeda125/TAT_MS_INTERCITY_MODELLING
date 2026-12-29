@@ -40,7 +40,7 @@
     body.querySelectorAll('.bar s').forEach((s) => animate(s, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 600));
   }
   function reveal(selector) {
-    const el = document.querySelector(selector); if (!el) return;
+    const el = selector.split('|').map((x) => document.querySelector(x)).find((x) => x && x.offsetParent); if (!el) return; // first one on screen
     const box = el.closest('details'); if (box) box.open = true;
     el.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
     animate(el, [{ outline: '3px solid #ff7a1a', outlineOffset: '4px' }, { outline: '3px solid #ff7a1a00', outlineOffset: '10px' }], 1800);
@@ -55,14 +55,14 @@
   // Guide: what each page can do. The button is added to the page menu.
   const GUIDES = {
     energy: ['Recorded trips', [['Pick a corridor', 'Compare the two buses on one route.', '.dp-cors'], ['Explore the 3D depot', 'Click a bus, the charging station or any building.', '.dp-stage'], ['Open a phase', 'Click any part of the time bars to see what it means.', '#dp-breakdown'], ['Try another charger', 'Move the sliders to see how charging changes the result.', '#dp-whatif'], ['See energy and cost', 'Energy per km, cost and every recorded trip.', '#dc-root main']]],
-    estimator: ['Trip dashboard', [['Estimate a trip', 'Upload a diesel GPS file, or try the sample trip.', '#estimate'], ['Set your assumptions', 'Passenger load, battery, charger power and prices.', '#scenario-panel summary'], ['Compare recorded corridors', 'Average times in each direction.', '#recorded']]],
+    estimator: ['Trip dashboard', [['Estimate a trip', 'Upload a diesel GPS file, or try the sample trip.', '#estimate'], ['Watch the two buses', 'After an estimate, replay your trip in the 3D depot.', '#depot|#estimate'], ['Set your assumptions', 'Passenger load, battery, charger power and prices.', '#scenario-panel summary'], ['Compare recorded corridors', 'Average times in each direction.', '#recorded']]],
     checks: ['Model health', [['How accurate is it?', 'Error of each estimating method.', '#benchChart'], ['Where does the gap come from?', 'Charging, dwell or driving, by route.', '#gap'], ['What needs attention?', 'Data and method checks, most serious first.', '#qc'], ['Open a trip pair', 'Click a row to compare its two buses.', '#pairs']]],
   };
   const page = (location.pathname.split('/').pop() || '').replace('.html', '');
   defs.guide = () => { const [name, list] = GUIDES[page]; return { title: 'What you can do here', sub: name, body: `<ul class="pop-list">${list.map(([t, d, sel]) => `<li><button data-go="${esc(sel)}">${t}<small>${d}</small></button></li>`).join('')}</ul>` }; };
 
   // ---------------------------------------------------------------- motion
-  const seen = new WeakSet(), CARDS = '.dp-kpi,.dp-stage,.dp-play,.dp-block,.scenario-panel,main section,main>div,.viz-root .card,a.card';
+  const seen = new WeakSet(), CARDS = '.dp-kpi,.dp-stage,.dp-play,.dp-block,.scenario-panel,main section,main>div:not(#depot),.viz-root .card,a.card';
   const io = 'IntersectionObserver' in window && !calm ? new IntersectionObserver((list) => {
     let n = 0; list.forEach((x) => { if (!x.isIntersecting) return; io.unobserve(x.target); const a = enter(x.target, 18, 550); if (a) { a.effect.updateTiming({ delay: Math.min(n++, 5) * 45, fill: 'backwards' }); } });
   }) : null;

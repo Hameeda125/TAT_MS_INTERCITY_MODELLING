@@ -119,3 +119,19 @@ Departure, minimum and target SoC have no slider because the rule fixes them. A 
 | Trips recorded | Trips, recording days, first and last date | Count and `date` of the same rows |
 | Phase | Average minutes, share of TAT, every corridor | `t[phase]`. The rule text restates section B of `phase_segmentation.py` |
 | Trip pair (Model health) | TAT, moving, stop and idle, charging, hybrid estimate | The pair's row in `dashboard_data.json`. ICE refuelling is ICE TAT minus moving minus dwell |
+
+## Trip dashboard: one uploaded trip
+
+`estimator.html` sends each finished estimate to the same depot section (`tat-estimate` event). `tripView()` in `depot-data.js` only rearranges the result `r` of `tat_estimator.js`; it does not change any figure.
+
+| Shown | Source | Label |
+|---|---|---|
+| ICE TAT, phase times, distances, speeds | `r.ice`, from the uploaded GPS file | Measured |
+| EV phase times, distances, speeds | `r.ev`, from the prediction model | Predicted |
+| EV charging time and stops | `r.charging`, the `charging_time.py` rule on the measured distance | Estimated |
+| Battery level | Same rule: 90% at departure, never below 20%. On the way it adds only the energy the trip still needs, up to 80%. | Estimated |
+| Energy, fuel and cost | `r.eEv`, `r.eIce`, the physics model | Estimated |
+| Route and end points | `r.route`; if it is not recognised, no place names are shown | Measured |
+| Recorded averages for comparison | `data/trips.js`, same direction | Recorded |
+
+The order of phases in the replay is schematic. Several charging stops are drawn as one. If the estimator returns a warning, it is shown above the figures and in the EV pop-up.

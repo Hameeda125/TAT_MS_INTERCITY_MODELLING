@@ -13,8 +13,11 @@
 <script defer src="reports.js"></script>
 <script defer src="live-update.js"></script>
 <link rel="stylesheet" href="study.css">
+<link rel="stylesheet" href="depot.css">
 <link rel="stylesheet" href="smooth.css">
 <script src="smooth.js"></script>
+<script defer src="depot-data.js"></script>
+<script defer src="depot-ui.js"></script>
 </head>
 <body>
 <nav aria-label="Dashboard pages" style="padding:12px 24px;font:14px system-ui;display:flex;gap:20px;background:#173d2c"><b class="institute">IIT Madras <span>/</span> Transport research</b><a style="color:white" href="study.html">Study overview</a><a aria-current="page" style="color:white" href="estimator.html">Trip dashboard</a><a style="color:white" href="energy.html">Recorded trips</a><a style="color:white" href="checks.html">Model health</a></nav>
@@ -198,8 +201,7 @@ select option{background:var(--card);color:var(--ink)}
       </sc-if>
 
       <sc-if value="{{ est.has }}" hint-placeholder-val="{{ false }}">
-        <sc-if value="{{ es.warning }}" hint-placeholder-val="{{ false }}"><div class="qc-warning" role="status">{{ es.warning }}</div></sc-if>
-        <nav class="result-links" aria-label="Selected trip sections"><a href="#duration">Journey time</a><a href="#phases">Driving phases</a><a href="#energy-result">Energy and cost</a><a href="#recorded">Recorded corridors</a></nav>
+        <nav class="result-links" aria-label="Selected trip sections"><a href="#depot">Bus simulation</a><a href="#dp-breakdown">Driving phases</a><a href="#dp-whatif">Charging what-if</a><a href="#energy-result">Energy and cost</a><a href="#recorded">Recorded corridors</a></nav>
         <details class="report-menu" aria-label="Trip report">
           <summary>Download report</summary><p>{{ es.exportNote }}</p>
           <button disabled="{{ es.exportDisabled }}" onClick="{{ es.exportPdf }}">Download PDF</button>
@@ -216,6 +218,17 @@ select option{background:var(--card);color:var(--ink)}
                 <label title="Or drop files anywhere on the page" style="display:flex;align-items:center;gap:7px;background:var(--seg);color:var(--ink);border-radius:6px;padding:4px 14px 4px 4px;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap"><span style="width:24px;height:24px;border-radius:50%;background:var(--ev);color:var(--on-ev);display:grid;place-items:center;font-size:12px;line-height:1">+</span>Add GPS files<input type="file" multiple accept=".xlsx,.xls,.csv" onChange="{{ est.onPick }}" style="display:none"></label>
               </div>
           </div>
+        </div>
+      </sc-if>
+    </section>
+
+    <!-- depot-ui.js fills this once a trip is estimated; it stays empty for React -->
+    <div id="depot" ref="{{ depotRef }}" data-source="estimate" data-scene="depot-scene.js" role="region" aria-label="Bus simulation of the selected trip"></div>
+
+    <sc-if value="{{ est.has }}" hint-placeholder-val="{{ false }}">
+    <section class="corridors" id="trip-detail">
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <details class="data-table more-charts" style="margin-top:0;border-top:0"><summary>Phase chart with distance and speed</summary>
           <div style="animation:appleIn .9s cubic-bezier(.16,1,.3,1) .12s both;position:relative;overflow:hidden;background:var(--card2);border-radius:6px;padding:18px 22px 22px;display:flex;flex-direction:column;gap:16px;min-width:0;box-shadow:inset 0 0 0 1px var(--line)">
             <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
               <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
@@ -296,6 +309,7 @@ select option{background:var(--card);color:var(--ink)}
             <div style="font-size:12px;color:var(--ink2);text-wrap:pretty">{{ es.hNote }}</div>
             <div style="font-size:11px;color:var(--ink2);text-wrap:pretty;line-height:1.4;font-size:12px;padding:0 4px;margin-top:-8px">{{ es.modelLine }} · energy, cost and CO₂ from the TAT pipeline's physics model<br>EV specs: {{ es.specsLine }}</div>
           </div>
+          </details>
 
 
           <sc-if value="{{ es.tEn }}" hint-placeholder-val="{{ true }}">
@@ -360,8 +374,8 @@ select option{background:var(--card);color:var(--ink)}
           </div>
           </sc-if>
         </div>
-      </sc-if>
     </section>
+    </sc-if>
 
     <section class="corridors" id="recorded"><div class="section-head"><div><h2>Recorded corridor performance<button class="info" data-pop="tat" aria-label="What TAT means">i</button></h2><p>Average recorded times include charging. Energy uses the active operating assumptions.</p></div><a href="energy.html">Explore recorded trips →</a></div>
       <div class="corr-tools">
@@ -432,7 +446,7 @@ const CHM={
 
 class Component extends DCLogic {
   state={cor:'All',p:1,tab:'tat',chart:'tat',phMode:'time',sort:{k:'date',d:1},scrub:-1,theme:'light',sheet:null,league:'All',hdrH:72};
-  hdrRef=React.createRef();slRef=React.createRef();spRef=React.createRef();
+  hdrRef=React.createRef();depotRef=React.createRef();slRef=React.createRef();spRef=React.createRef();
   measure=()=>{const el=this.hdrRef.current;if(!el)return;const hh=Math.round(el.getBoundingClientRect().height);if(hh!==this.state.hdrH)this.setState({hdrH:hh})};
   componentDidMount(){
     this.onScenario=()=>{(this.items||[]).forEach(it=>this.runEst(it));this.forceUpdate()};
@@ -450,7 +464,11 @@ class Component extends DCLogic {
     this.measure();if(window.ResizeObserver&&this.hdrRef.current){this.ro=new ResizeObserver(this.measure);this.ro.observe(this.hdrRef.current)}window.addEventListener('resize',this.measure);
     window.addEventListener('dragenter',this.onDE);window.addEventListener('dragleave',this.onDL);window.addEventListener('dragover',this.onDO);window.addEventListener('drop',this.onDrop);window.addEventListener('keydown',this.onKey);
   }
-  componentDidUpdate(){document.body.style.overflow=this.state.sheet?'hidden':''}
+  // Hand finished estimates to the bus simulation (depot-ui.js) whenever they or the selection change.
+  shareEstimates(){const ok=(this.items||[]).filter(x=>x.r),it=ok.find(x=>x.id===this.state.estSel)||ok[0],sel=it?it.id:null,k=this.sharedEst||{rs:[],sel:null};
+    if(k.sel===sel&&k.rs.length===ok.length&&ok.every((x,i)=>x.r===k.rs[i]))return;this.sharedEst={rs:ok.map(x=>x.r),sel};
+    window.dispatchEvent(new CustomEvent('tat-estimate',{detail:{host:this.depotRef.current,sel,items:ok.map(x=>({id:x.id,name:x.name,r:x.r})),pick:id=>this.setState({estSel:id})}}))}
+  componentDidUpdate(){this.shareEstimates();document.body.style.overflow=this.state.sheet?'hidden':''}
   componentWillUnmount(){window.removeEventListener("tat-scenario-change",this.onScenario);clearTimeout(this.optT);clearInterval(this.stT);if(this.ro)this.ro.disconnect();window.removeEventListener('resize',this.measure);clearInterval(this.iv);cancelAnimationFrame(this.raf);document.body.style.overflow='';['dragenter','dragleave','dragover','drop','keydown'].forEach((n,i)=>window.removeEventListener(n,[this.onDE,this.onDL,this.onDO,this.onDrop,this.onKey][i]))}
   async routeFiles(files){
     const gps=[];
@@ -1079,7 +1097,7 @@ class Component extends DCLogic {
 
     return{
       ...this.estVals(),
-      hdrRef:this.hdrRef,tabTop:(this.state.hdrH||72)+8,
+      hdrRef:this.hdrRef,depotRef:this.depotRef,tabTop:(this.state.hdrH||72)+8,
       k,corridors,metrics,comparisonTitle,comparison,corSeg,themes,thSeg,tabs,tabSeg,corLabel:M.label,corSub:M.sub,
       isEnergy:tab==='energy',isTat:tab==='tat',isPhases:tab==='phases',isTrips:tab==='trips',
       nUnique:rows.length,nInst:all.length,
