@@ -16,7 +16,7 @@ In both repositories TAT is the **whole one-way trip, departure to arrival**, no
 | DEC | 5 | yes | yes |
 | CRUISE | 6 | yes | yes |
 
-Boarding, alighting, cleaning, queueing and maintenance are **not** in the data.
+Loading, unloading, boarding, cleaning, queueing and maintenance are **not** in the data.
 
 ## Where the numbers come from
 
@@ -50,14 +50,14 @@ There is no "all corridors" headline. The EV rows lean towards the short Pondich
 
 | Object | Field on screen | Source field | Type |
 | --- | --- | --- | --- |
-| **EV bus** | Total TAT | `tripH × 60` | Recorded |
+| **Electric truck** (drawing; recorded on an electric bus) | Total TAT | `tripH × 60` | Recorded |
 | | Charging time | `t[0]` | Recorded |
 | | Moving time | `movH × 60` | Recorded |
 | | Stop + idle time | `t[1] + t[2]` | Recorded |
 | | Energy used, energy per km | `E`; ΣE / Σ`km` | Estimated |
 | | Departure SoC | `TAT_BUNDLE.charging.socStart` | Assumed |
 | | Arrival SoC, trips per day | none | Not recorded |
-| **ICE bus** | Total TAT, moving time | `tripH × 60`, `movH × 60` | Recorded |
+| **Diesel truck** (drawing; recorded on a diesel bus) | Total TAT, moving time | `tripH × 60`, `movH × 60` | Recorded |
 | | Refuelling time | `t[0]` (0 on every trip) | Recorded |
 | | Idle time, stop time | `t[2]`, `t[1]` | Recorded |
 | | Fuel used, km/L | `L`; Σ`km` / Σ`L` | Estimated |
@@ -72,7 +72,7 @@ There is no "all corridors" headline. The EV rows lean towards the short Pondich
 | | Moving time, average moving speed | `movH × 60`, `spd` | Recorded |
 | | Net elevation change | `config/dashboard_config.json` `net_elevation_m`, as `dh` | Assumed |
 | **Depot and platforms** | Departures, recording days, dates | row count, distinct `date` | Recorded |
-| | Bay occupancy, boarding, alighting | none | Not recorded |
+| | Bay occupancy, loading, unloading | none | Not recorded |
 | **Destination terminal** (added) | TAT by direction | `tripH × 60` by `dir` | Recorded |
 | **Fuel station** | Refuelling stops, average time | ICE rows with `t[0] > 0`; mean `t[0]` | Recorded |
 | | Fuel burned | Σ`L` over the listed trips | Estimated |
@@ -91,9 +91,9 @@ There is no "all corridors" headline. The EV rows lean towards the short Pondich
 | Element | Basis |
 | --- | --- |
 | Length of each phase | average recorded minutes; the total equals average TAT |
-| Bus progress along the road | recorded distance per phase (`d`) |
+| Truck progress along the road | recorded distance per phase (`d`) |
 | Order of phases, position of stops | **schematic**: the trip rows hold totals per phase, not a sequence |
-| Boarding, alighting, return, diesel refuelling | **illustrative**, hatched on the timeline, TAT clock stopped |
+| Loading, unloading, return, diesel refuelling | **illustrative**, hatched on the timeline, TAT clock stopped |
 | Battery bar | **schematic**: moves between the 90 / 20 / 80 % limits in `charging_time.py`; SoC was not measured |
 
 ## Charging what-if

@@ -58,5 +58,9 @@ const code = pages.map(read).join('') + read('smooth.js') + read('depot-ui.js') 
 for (const f of pages) assert.ok(/smooth\.js/.test(read(f)) && /smooth\.css/.test(read(f)), f + ' does not load the shared pop-ups');
 const defined = new Set([...code.matchAll(/(?:defs\.|P\.define\('|^  )(\w+)(?: = |', |:\[')/gm)].map((m) => m[1]));
 for (const [, id] of code.matchAll(/<\w+[^>]*? data-pop="(\w+)"/g)) assert.ok(defined.has(id), 'no pop-up called ' + id);
-assert.ok(/id="depot"[^>]*data-source="estimate"/.test(read('estimator.html')) && /depot-ui\.js/.test(read('estimator.html')), 'Trip dashboard has no bus simulation');
+assert.ok(/id="depot"[^>]*data-source="estimate"/.test(read('estimator.html')) && /depot-ui\.js/.test(read('estimator.html')), 'Trip dashboard has no truck simulation');
+// The scene draws trucks, but the data is from buses: both truck cards and both captions must say so.
+{ const v = D.view(trips, D.corridors(trips)[0], false), c = { specs: T.MODEL_INFO.defaultSpecs, soc: T.chargingFor(1, T.MODEL_INFO.defaultSpecs).soc, energy: T.ENERGY_DEFAULTS };
+  for (const [id, name] of [['ev', 'Electric truck'], ['ice', 'Diesel truck']]) { const o = D.objects(v, c).find((x) => x.id === id); assert.strictEqual(o.name, name); assert.ok(/recorded on an? (electric|diesel) bus/.test(o.note), name + ' does not say its data is from a bus'); }
+  assert.strictEqual((read('depot-ui.js').match(/Trucks are drawn for illustration: [^']*bus/g) || []).length, 2, 'Scene caption does not say the data is from buses'); }
 console.log('PASS: depot averages, phase totals, replay clock, charging what-if and object cards');

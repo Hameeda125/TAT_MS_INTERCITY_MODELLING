@@ -202,7 +202,7 @@ select option{background:var(--card);color:var(--ink)}
       </sc-if>
 
       <sc-if value="{{ est.has }}" hint-placeholder-val="{{ false }}">
-        <nav class="result-links" aria-label="Selected trip sections"><a href="#depot">Bus simulation</a><a href="#dp-breakdown">Driving phases</a><a href="#dp-whatif">Charging what-if</a><a href="#energy-result">Energy and cost</a><a href="#recorded">Recorded corridors</a><a href="month.html">See your month</a></nav>
+        <nav class="result-links" aria-label="Selected trip sections"><a href="#depot">Truck simulation</a><a href="#dp-breakdown">Driving phases</a><a href="#dp-whatif">Charging what-if</a><a href="#energy-result">Energy and cost</a><a href="#recorded">Recorded corridors</a><a href="month.html">See your month</a></nav>
         <details class="report-menu" aria-label="Trip report">
           <summary>Download report</summary><p>{{ es.exportNote }}</p>
           <button disabled="{{ es.exportDisabled }}" onClick="{{ es.exportPdf }}">Download PDF</button>
@@ -224,7 +224,7 @@ select option{background:var(--card);color:var(--ink)}
     </section>
 
     <!-- depot-ui.js fills this once a trip is estimated; it stays empty for React -->
-    <div id="depot" ref="{{ depotRef }}" data-source="estimate" data-scene="depot-scene.js" role="region" aria-label="Bus simulation of the selected trip"></div>
+    <div id="depot" ref="{{ depotRef }}" data-source="estimate" data-scene="depot-scene.js" role="region" aria-label="Truck simulation of the selected trip"></div>
 
     <sc-if value="{{ est.has }}" hint-placeholder-val="{{ false }}">
     <section class="corridors" id="trip-detail">
@@ -465,7 +465,7 @@ class Component extends DCLogic {
     this.measure();if(window.ResizeObserver&&this.hdrRef.current){this.ro=new ResizeObserver(this.measure);this.ro.observe(this.hdrRef.current)}window.addEventListener('resize',this.measure);
     window.addEventListener('dragenter',this.onDE);window.addEventListener('dragleave',this.onDL);window.addEventListener('dragover',this.onDO);window.addEventListener('drop',this.onDrop);window.addEventListener('keydown',this.onKey);
   }
-  // Hand finished estimates to the bus simulation (depot-ui.js) whenever they or the selection change.
+  // Hand finished estimates to the truck simulation (depot-ui.js) whenever they or the selection change.
   shareEstimates(){const ok=(this.items||[]).filter(x=>x.r),it=ok.find(x=>x.id===this.state.estSel)||ok[0],sel=it?it.id:null,k=this.sharedEst||{rs:[],sel:null};
     if(k.sel===sel&&k.rs.length===ok.length&&ok.every((x,i)=>x.r===k.rs[i]))return;this.sharedEst={rs:ok.map(x=>x.r),sel};
     window.dispatchEvent(new CustomEvent('tat-estimate',{detail:{host:this.depotRef.current,sel,items:ok.map(x=>({id:x.id,name:x.name,r:x.r})),pick:id=>this.setState({estSel:id})}}))}

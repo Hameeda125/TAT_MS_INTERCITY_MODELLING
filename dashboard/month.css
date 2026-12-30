@@ -1,4 +1,4 @@
-/* Trips to Rupees. Colours are the shared page tokens: electric --ev (teal), diesel --di (amber), light and dark. */
+/* Trips to Rupees. Colours are the shared page tokens: electric --ev (green), diesel --di (red), light and dark. */
 .mo{margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;--on-ev:#fff;--bad:#a3260f}
 html[data-theme=dark] .mo{--on-ev:#0e1f1b;--bad:#ff9d87}@media(prefers-color-scheme:dark){html:not([data-theme]) .mo{--on-ev:#0e1f1b;--bad:#ff9d87}}
 .mo nav{background:var(--card);border-bottom:1px solid var(--line)}.mo nav a{color:var(--ink);text-decoration:none}
@@ -10,7 +10,7 @@ html[data-theme=dark] .mo{--on-ev:#0e1f1b;--bad:#ff9d87}@media(prefers-color-sch
 .mo-big{font-size:clamp(26px,3.6vw,44px)!important;line-height:1.18;letter-spacing:-.03em;font-weight:620;margin:24px 0 0!important;max-width:26ch!important;text-wrap:balance}.mo-big b{font-weight:700}.mo-big .e{color:var(--ev-ink)}.mo-big .d{color:var(--ice-ink)}.mo-small{font-size:17px}
 .mo-note,.mo-range{font-size:14px;color:var(--ink2)}
 .tag{font-style:normal;font-size:12px;font-weight:600;line-height:1.4;border-radius:6px;padding:1px 7px;background:var(--seg,var(--card2));color:var(--ink);white-space:nowrap}
-.mo-warn{margin-top:12px!important;padding:12px 16px;border-radius:14px;background:var(--di-soft);color:var(--ink);max-width:92ch}
+.mo-warn{margin-top:12px!important;padding:12px 16px;border-radius:14px;background:var(--note-soft);color:var(--ink);max-width:92ch}
 .mo-list{margin:12px 0 0;padding-left:20px;max-width:84ch}.mo-list li+li{margin-top:6px}
 
 /* choices: real radio buttons, so arrow keys work */
@@ -45,7 +45,7 @@ html[data-theme=dark] .mo{--on-ev:#0e1f1b;--bad:#ff9d87}@media(prefers-color-sch
 
 .mo-svg{margin-top:14px;overflow:hidden}.mo-svg svg{display:block;max-width:100%}
 .mo-svg .d{fill:var(--di);stop-color:var(--di)}.mo-svg .e{fill:var(--ev);stop-color:var(--ev)}.mo-svg .d.cut{fill:url(#mo-g-d)}.mo-svg .e.cut{fill:url(#mo-g-e)}.mo-svg .w.d{fill:var(--di-soft)}.mo-svg .w.e{fill:var(--ev-soft)}.mo-svg .c{fill:url(#mo-hatch)}.mo-svg .hb{fill:var(--ev-soft)}.mo-svg .hf{fill:var(--ev-ink)}
-.mo-svg text{font-size:13px;fill:var(--ink2)}.mo-svg .nm{font-size:14px;font-weight:650;fill:var(--ink)}.mo-svg text.in{font-weight:700;font-size:14px;fill:#241300}.mo-svg text.in.e{fill:var(--on-ev)}.mo-svg line{stroke:var(--line)}
+.mo-svg text{font-size:13px;fill:var(--ink2)}.mo-svg .nm{font-size:14px;font-weight:650;fill:var(--ink)}.mo-svg text.in{font-weight:700;font-size:14px;fill:var(--on-ev)}.mo-svg line{stroke:var(--line)}
 .mo-key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px}.mo-key span{display:inline-flex;align-items:center;gap:7px}.mo-key i{width:16px;height:12px;border-radius:3px;background:var(--di)}.mo-key .e{background:var(--ev)}.mo-key .w{background:linear-gradient(90deg,var(--di-soft) 50%,var(--ev-soft) 50%);outline:1px solid var(--ink2)}.mo-key .c{background:repeating-linear-gradient(45deg,var(--ev-ink) 0 3px,var(--ev-soft) 3px 6px)}
 .mo-tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}.mo-tip{background:var(--card2);border-radius:18px;padding:16px 18px}.mo-tip p:first-child{margin:0;font-size:16px}.mo-tip .mo-btn{margin-top:12px}
 .mo-line{font-size:20px;letter-spacing:-.015em}.mo-scroll{overflow-x:auto}.mo-table{border-collapse:collapse;margin-top:14px;width:100%;max-width:640px}.mo-table :is(th,td){padding:9px 8px 9px 0;border-top:1px solid var(--line);text-align:right;font-weight:600}.mo-table th:first-child{text-align:left;font-weight:500}.mo-table thead th{border:0;color:var(--ink2);font-size:14px}

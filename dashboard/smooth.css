@@ -1,12 +1,12 @@
 /* Shared motion, page menu and pop-ups for every dashboard page. Behaviour: smooth.js. */
 :root{--ease:cubic-bezier(.22,.8,.24,1);interpolate-size:allow-keywords}
-html{--ice-ink:#8f4a08}html[data-theme=dark]{--ice-ink:#f0a04b}
+html{--ice-ink:#a3221e;--note-soft:#fbeec2}html[data-theme=dark]{--ice-ink:#ff9a93;--note-soft:#3d3314}
 
 /* The overview and model health pages now follow the same light/dark choice as the other two. */
 html[data-theme=dark]{--bg:#0e100f;--card:#1a1d1b;--card2:#232725;--ink:#f0f2f0;--ink2:#a2a9a4;--line:#2e3330;--seg:#262a28;--seg-on:#3b413d;--warn-soft:#3a2219;--warn-ink:#f2bfac;color-scheme:dark}
 html[data-theme=light]{--warn-soft:#f8e7dc;--warn-ink:#8a3b25;color-scheme:light}
 html[data-theme=light] .viz-root{--page:#f7f3ea;--surface-1:#fffdf8;--grid:#eee6d8;--border:#e6decf}
-@media(prefers-color-scheme:dark){html:not([data-theme]){--ice-ink:#f0a04b;--bg:#0e100f;--card:#1a1d1b;--card2:#232725;--ink:#f0f2f0;--ink2:#a2a9a4;--line:#2e3330;--seg:#262a28;--seg-on:#3b413d;color-scheme:dark}}
+@media(prefers-color-scheme:dark){html:not([data-theme]){--ice-ink:#ff9a93;--note-soft:#3d3314;--bg:#0e100f;--card:#1a1d1b;--card2:#232725;--ink:#f0f2f0;--ink2:#a2a9a4;--line:#2e3330;--seg:#262a28;--seg-on:#3b413d;color-scheme:dark}}
 
 /* Moving between pages, and between filters on the model health page, cross-fades. */
 @view-transition{navigation:auto}

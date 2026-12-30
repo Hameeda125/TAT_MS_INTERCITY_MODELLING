@@ -34,7 +34,7 @@ function start(host, estimate) {
       <div class="dp-tags" aria-hidden="true"></div>
       <div class="dp-card bus ev" data-c="ev"></div><div class="dp-card bus ice" data-c="ice"></div>
       <div class="dp-card sel" hidden></div><div class="dp-tip" hidden></div>
-      <span class="dp-sim">${estimate ? 'Simulated replay of this trip. The order of phases is schematic.' : 'Simulated replay of average recorded times. Not a live feed.'}</span>
+      <span class="dp-sim">${estimate ? 'Simulated replay of this trip. The order of phases is schematic. Trucks are drawn for illustration: the forecast comes from bus data.' : 'Simulated replay of average recorded times. Not a live feed. Trucks are drawn for illustration: the times were recorded on buses.'}</span>
       <div class="dp-view"><button data-z="1.25" aria-label="Zoom in">+</button><button data-z="0.8" aria-label="Zoom out">−</button><button data-reset>Reset view</button></div>
       <p class="dp-fail" hidden>This browser could not start 3D graphics. The object list and the breakdown below show the same numbers.</p>
     </div>
@@ -86,7 +86,7 @@ function start(host, estimate) {
 
   function drawTripHead() {
     const g = Math.abs(Math.round(v.gap)), head = $('#dp-verdict'), was = head.textContent, c = v.charging, on = v.from ? ` from ${esc(v.from)} to ${esc(v.to)}` : ' on this trip';
-    head.innerHTML = v.winner ? `An electric bus would be <b class="${v.winner.toLowerCase()}">${g} min ${v.winner === 'EV' ? 'faster' : 'slower'}</b>${on}` : `An electric bus would take the same time${on}`;
+    head.innerHTML = v.winner ? `Electric would be <b class="${v.winner.toLowerCase()}">${g} min ${v.winner === 'EV' ? 'faster' : 'slower'}</b>${on}` : `Electric would take the same time${on}`;
     $('#dp-why').textContent = `The diesel time is measured from ${v.file}. The electric time is predicted${v.warning || v.medAE == null ? '' : `, with a typical error of about ${Math.round(v.medAE)} min`}. ${c.stops ? `It includes ${D.f0(c.minutes)} min of charging.` : 'No charging stop is needed.'}`;
     $('#dp-warn').hidden = !v.warning; $('#dp-warn').textContent = v.warning;
     const many = s.est.items.length > 1; $('.dp-cors').hidden = !many;
@@ -98,7 +98,7 @@ function start(host, estimate) {
     if (v.trip) return drawTripHead();
     const g = Math.abs(Math.round(v.gap)), c = v.ev.t[0], rest = v.gap - c;
     const head = $('#dp-verdict'), was = head.textContent;
-    head.innerHTML = v.winner ? `The <b class="${v.winner.toLowerCase()}">${v.winner} bus</b> is ${g} min faster on ${esc(v.cor)}` : `EV and ICE take the same time on ${esc(v.cor)}`;
+    head.innerHTML = v.winner ? `The <b class="${v.winner.toLowerCase()}">${v.winner}</b> is ${g} min faster on ${esc(v.cor)}` : `EV and ICE take the same time on ${esc(v.cor)}`;
     $('#dp-why').textContent = c > 0
       ? `EV TAT includes ${D.f0(c)} min of charging on average. Leaving charging out, the EV would be ${Math.abs(Math.round(rest))} min ${rest > 0 ? 'slower' : 'faster'}.`
       : 'No EV trip here needed a charging stop. TAT is the full trip time, from departure to arrival.';
@@ -158,7 +158,7 @@ function start(host, estimate) {
     if (v.trip && id !== 'gap') return tripPop(id);
     if (id === 'gap') {
       const g = PH.map((p, i) => [p.label, v.ev.t[i] - v.ice.t[i]]), lo = Math.min(0, ...g.map((x) => x[1])), hi = Math.max(0, ...g.map((x) => x[1])), w = hi - lo || 1, z = -lo / w, top = [...g].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 2).map((x) => `${x[0].toLowerCase()} (${D.signed(x[1])} min)`).join(' and ');
-      return { title: v.winner ? `Why the ${v.winner} bus is ${Math.abs(Math.round(v.gap))} min faster` : 'EV and ICE take the same time', sub: basis(),
+      return { title: v.winner ? `Why the ${v.winner} is ${Math.abs(Math.round(v.gap))} min faster` : 'EV and ICE take the same time', sub: basis(),
         body: `<p>EV minutes minus ICE minutes in each phase. <b class="ice-t">Right of the line</b>, the EV takes longer. <b class="ev-t">Left</b>, it saves time. The two largest differences are ${top}.</p>`
           + g.map(([l, m]) => `<div class="pop-gap" style="--z:${pct(z)}"><span>${l}</span><div><s class="${m < 0 ? 'm' : ''}" style="left:${pct((Math.min(0, m) - lo) / w)};width:${pct(Math.abs(m) / w)}"></s></div><b>${D.signed(m)} min</b></div>`).join('')
           + `<div class="pop-gap sum"><span>Total</span><span></span><b>${D.signed(v.gap)} min</b></div>` };
@@ -188,7 +188,7 @@ function start(host, estimate) {
     SL.forEach(([k, , u]) => { $(`[data-o=${k}]`).textContent = (+s.specs[k]).toLocaleString('en-IN', { maximumFractionDigits: 2 }) + ' ' + u; });
     const max = Math.max(w.tat, v.ev.tat, v.ice.tat), bar = (c, l, a, z) => `<div class="dp-bar ${c}"><span class="dp-bl">${l}<b>${D.f0(a + z)} min</b></span><div class="dp-bt">${z > 0 ? `<i class="ph0" style="width:${pct(z / max)}" title="Charging: ${D.f0(z)} min"><u>${z / max > 0.13 ? 'Charging ' + D.f0(z) : z / max > 0.04 ? D.f0(z) : ''}</u></i>` : ''}<i class="ph6" style="width:${pct(a / max)}" title="All other phases: ${D.f0(a)} min"><u>All other phases ${D.f0(a)}</u></i></div></div>`;
     $('.dp-wo').innerHTML = bar('ev', 'EV what-if', w.rest, w.charging) + bar('ev faded', v.trip ? 'EV predicted' : 'EV recorded', w.rest, v.ev.t[0]) + bar('ice', v.trip ? 'ICE measured' : 'ICE recorded', v.ice.tat - v.ice.t[0], v.ice.t[0])
-      + `<p><b>${n === 0 ? 'EV and ICE would match.' : `The EV would be ${Math.abs(n)} min ${n > 0 ? 'slower' : 'faster'} than the ICE bus.`}</b> ${w.stops ? `The rule needs ${w.stops} charging stop${w.stops > 1 ? 's' : ''}, ${D.f0(w.charging)} min.` : 'The rule needs no charging stop.'}</p><p class="dp-note">SoC limits stay at the project’s fixed values: depart at ${Math.round(soc.start * 100)}%, never below ${Math.round(soc.min * 100)}%, charge to ${Math.round(soc.target * 100)}%.</p>`;
+      + `<p><b>${n === 0 ? 'EV and ICE would match.' : `The EV would be ${Math.abs(n)} min ${n > 0 ? 'slower' : 'faster'} than the ICE.`}</b> ${w.stops ? `The rule needs ${w.stops} charging stop${w.stops > 1 ? 's' : ''}, ${D.f0(w.charging)} min.` : 'The rule needs no charging stop.'}</p><p class="dp-note">SoC limits stay at the project’s fixed values: depart at ${Math.round(soc.start * 100)}%, never below ${Math.round(soc.min * 100)}%, charge to ${Math.round(soc.target * 100)}%.</p>`;
   }
 
   // ---------------------------------------------------------------- panel and cards
@@ -211,32 +211,32 @@ function start(host, estimate) {
   }
   function drawBusCards() {
     $$('.dp-card.bus').forEach((c) => { const e = c.dataset.c === 'ev';
-      c.innerHTML = `<span>${e ? 'EV' : 'ICE'} bus<em></em></span><strong></strong><small></small>${e ? `<div class="dp-batt" title="${v.trip ? 'Battery level follows the charging rule. It is not a measurement.' : 'Battery level is schematic. SoC was not measured.'}"><i></i></div>` : ''}`; });
+      c.innerHTML = `<span>${e ? 'Electric' : 'Diesel'} truck<em></em></span><strong></strong><small></small>${e ? `<div class="dp-batt" title="${v.trip ? 'Battery level follows the charging rule. It is not a measurement.' : 'Battery level is schematic. SoC was not measured.'}"><i></i></div>` : ''}`; });
   }
 
   // ---------------------------------------------------------------- replay
   function drawTracks() {
     const L = (m) => (T.board + m / span * T.trip) / TOTAL;
-    for (const id of ['ev', 'ice']) $(`.dp-track.${id}`).innerHTML = `<i class="un" style="left:0;width:${pct(T.board / TOTAL)}" title="Boarding: not timed"></i>`
+    for (const id of ['ev', 'ice']) $(`.dp-track.${id}`).innerHTML = `<i class="un" style="left:0;width:${pct(T.board / TOTAL)}" title="Loading: not timed"></i>`
       + tl[id].segs.map((g) => `<i class="ph${g.phase}" style="left:${pct(L(g.t0))};width:${pct(L(g.t1) - L(g.t0))}" title="${PH[g.phase].label}"></i>`).join('')
-      + `<i class="un" style="left:${pct((T.board + T.trip) / TOTAL)};width:${pct((T.alight + T.back) / TOTAL)}" title="Alighting, return and refuelling: not timed"></i>`;
+      + `<i class="un" style="left:${pct((T.board + T.trip) / TOTAL)};width:${pct((T.alight + T.back) / TOTAL)}" title="Unloading, return and refuelling: not timed"></i>`;
   }
   const ease = (x) => x * x * (3 - 2 * x);
-  function frame() { // clock -> what each bus is doing
+  function frame() { // clock -> what each truck is doing
     let c = s.clock, stage = 'board', board = null, alight = null; const out = {}, min = Math.max(0, Math.min(span, (c - T.board) / T.trip * span));
     if (c < T.board) board = c / T.board; else if (c < T.board + T.trip) stage = 'trip'; else if (c < T.board + T.trip + T.alight) { stage = 'alight'; alight = (c - T.board - T.trip) / T.alight; } else stage = 'back';
     const back = stage === 'back' ? (c - T.board - T.trip - T.alight) / T.back : 0;
     for (const id of ['ev', 'ice']) {
       const a = D.at(tl[id], min), o = { ...a, u: a.s / 2, min: Math.min(min, tl[id].total), charges: v[id].t[0] > 0 && stage !== 'back', charging: false, fuelling: false };
       o.moving = stage === 'trip' && !a.done && a.place == null; o.running = o.moving || (stage === 'trip' && a.phase === 2); o.charging = id === 'ev' && stage === 'trip' && a.phase === 0;
-      if (stage === 'board') o.text = 'Boarding (not timed)'; else if (stage === 'alight') o.text = 'Alighting (not timed)';
+      if (stage === 'board') o.text = 'Loading (not timed)'; else if (stage === 'alight') o.text = 'Unloading (not timed)';
       else if (stage === 'trip') o.text = a.done ? 'Arrived' : PH[a.phase].label.replace('Charging / refuelling', id === 'ev' ? 'Charging' : 'Refuelling');
       else { const F = scene ? scene.FUEL_U : 0.8; o.moving = true; o.running = true; o.text = 'Returning (not timed)';
-        if (id === 'ev') o.u = 0.5 + 0.5 * ease(Math.min(1, back / 0.62)); else if (back < 0.42) o.u = 0.5 + (F - 0.5) * ease(back / 0.42); else if (back < 0.68) { o.u = F; o.fuelling = true; o.moving = false; o.text = 'Refuelling (illustrative)'; } else o.u = F + (1 - F) * ease((back - 0.68) / 0.32);
+        if (id === 'ev') o.u = 0.5 + 0.5 * ease(Math.min(1, back / 0.62)); else if (back < 0.42) o.u = 0.5 + (F - 0.5) * ease(back / 0.42); else if (back < 0.68) { o.u = F; o.fuelling = true; o.moving = o.running = false; o.text = 'Refuelling (illustrative)'; } else o.u = F + (1 - F) * ease((back - 0.68) / 0.32);
         if (o.u >= 0.9999) { o.u = 1; o.moving = o.running = false; o.text = 'At the depot'; } }
       out[id] = o;
     }
-    return { ...out, stage, board, alight, waiting: stage === 'back' && back > 0.85, min };
+    return { ...out, stage, board, alight, min };
   }
   function battery(o) { // schematic: 90 → 20 → 80 % from the charging rule's fixed SoC limits
     if (v.trip) return Math.max(0, D.socAt(v, o.s, o.charging ? o.p : null));
@@ -249,7 +249,7 @@ function start(host, estimate) {
     if (scene) scene.setState(f);
     if (document.activeElement !== range || s.playing) range.value = Math.round(s.clock / TOTAL * 1000);
     range.setAttribute('aria-valuetext', `EV ${f.ev.text}, ICE ${f.ice.text}`);
-    $('.dp-clock').innerHTML = f.stage === 'trip' ? `<b>${D.hm(f.min)}</b> since departure` : `<b>${f.stage === 'board' ? 'Boarding' : f.stage === 'alight' ? 'Alighting' : 'Return to depot'}</b> TAT clock stopped`;
+    $('.dp-clock').innerHTML = f.stage === 'trip' ? `<b>${D.hm(f.min)}</b> since departure` : `<b>${f.stage === 'board' ? 'Loading' : f.stage === 'alight' ? 'Unloading' : 'Return to depot'}</b> TAT clock stopped`;
     for (const id of ['ev', 'ice']) {
       const o = f[id], c = $(`.dp-card.bus.${id}`), q = (x) => c.querySelector(x);
       q('strong').textContent = D.hm(f.stage === 'board' ? 0 : o.min); q('small').textContent = o.text;
