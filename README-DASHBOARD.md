@@ -55,7 +55,7 @@ Open http://127.0.0.1:8765 . The workflow performs the same build/test sequence.
 * Predictions: the existing FULL_DL model, exported with its scalers, feature/target order and five saved weight sets. ReLU hidden layers and nonnegative output postprocessing match `src/dl/full_dl.py`.
 * Final TAT: predicted six noncharging phase times plus the common charging rule. Direct TAT output is retained separately. Changing the backend architecture/processing rules requires corresponding adapter validation.
 * Energy/cost/emissions: physics-derived estimates, not measured electricity/fuel consumption or neural-network predictions.
-* Pop-ups, the page guide and all page motion live in `dashboard/smooth.js` and `dashboard/smooth.css`. Add a pop-up with `TATPop.define(id, fn)` and open it from any element with `data-pop="id"`. Motion is switched off when the visitor's system asks for reduced motion.
+* Pop-ups, the page guide and all page motion live in `dashboard/smooth.js` and `dashboard/smooth.css`. Add a pop-up with `TATPop.define(id, fn)` and open it from any element with `data-pop="id"`. `scrollGraphics` there draws the truck on the menu line and the back-to-top button; they follow the scroll position and never change how the page scrolls. Motion is switched off when the visitor's system asks for reduced motion.
 * Reported median absolute error is a saved pair-LOPO evaluation metric, not a confidence interval or guaranteed bound. Repeated EV trips can make pair-level validation optimistic; Model health exposes this limitation.
 * 108 records in the initial dataset are two records for each of 54 pairs; they are not 108 independent recordings.
 
@@ -66,7 +66,7 @@ SheetJS is pinned to the official 0.20.3 distribution and copied into the site a
 
 ## Operating scenarios and reports
 
-Open **Operating assumptions** on Estimator or Energy, edit the fields, then choose **Apply assumptions**. The settings are saved only in this browser and shared between these pages. **Reset to project defaults** restores the reference calculations. An estimator upload can provide its own vehicle spec sheet until custom settings are applied.
+Open **Operating assumptions** at the bottom of the Trip dashboard, Trips to Rupees or Recorded trips, edit the fields, then choose **Apply assumptions**. The settings are saved only in this browser and shared between these pages. **Reset to project defaults** restores the reference calculations. An estimator upload can provide its own vehicle spec sheet until custom settings are applied.
 
 Tariffs affect cost; passenger load, kerb masses and ambient temperature affect energy. Battery capacity, consumption, charger power and charging efficiency affect estimated charging. The original recorded trip times are preserved on the Energy page. These controls do not retrain the neural network or change its noncharging phase predictions.
 
