@@ -45,6 +45,7 @@ jobs:
         run: |
           node tools/dashboard/test_dashboard.js ../site
           node tools/dashboard/test_depot.js ../site
+          node tools/dashboard/test_month.js ../site
           node tools/dashboard/test_live_update.js
           node tools/dashboard/test_scenarios_reports.js ../site
       - name: Verify browser matches original PyTorch checkpoints
