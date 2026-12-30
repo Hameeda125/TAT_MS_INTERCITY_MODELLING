@@ -202,7 +202,7 @@ select option{background:var(--card);color:var(--ink)}
       </sc-if>
 
       <sc-if value="{{ est.has }}" hint-placeholder-val="{{ false }}">
-        <nav class="result-links" aria-label="Selected trip sections"><a href="#depot">Truck simulation</a><a href="#dp-breakdown">Driving phases</a><a href="#dp-whatif">Charging what-if</a><a href="#energy-result">Energy and cost</a><a href="#recorded">Recorded corridors</a><a href="month.html">See your month</a></nav>
+        <nav class="result-links" aria-label="Selected trip sections"><a href="#depot">Truck simulation</a><a href="#dp-breakdown">TAT breakdown</a><a href="#energy-result">Energy and cost</a><a href="#whatif">Charging what-if</a><a href="energy.html">Recorded trips</a><a href="month.html">See your month</a></nav>
         <details class="report-menu" aria-label="Trip report">
           <summary>Download report</summary><p>{{ es.exportNote }}</p>
           <button disabled="{{ es.exportDisabled }}" onClick="{{ es.exportPdf }}">Download PDF</button>
@@ -378,25 +378,9 @@ select option{background:var(--card);color:var(--ink)}
     </section>
     </sc-if>
 
-    <section class="corridors" id="recorded"><div class="section-head"><div><h2>Recorded corridor performance<button class="info" data-pop="tat" aria-label="What TAT means">i</button></h2><p>Average recorded times include charging. Energy uses the active operating assumptions.</p></div><a href="energy.html">Explore recorded trips →</a></div>
-      <div class="corr-tools">
-        <div class="route-buttons" role="group" aria-label="Filter by corridor">
-          <sc-for list="{{ corridors }}" as="route"><button aria-pressed="{{ route.active }}" onClick="{{ route.pick }}" title="{{ route.full }}">{{ route.label }}</button></sc-for>
-        </div>
-        <div class="route-buttons" role="group" aria-label="Comparison metric">
-          <sc-for list="{{ metrics }}" as="metric"><button aria-pressed="{{ metric.active }}" onClick="{{ metric.pick }}">{{ metric.label }}</button></sc-for>
-        </div>
-      </div>
-      <figure class="route-plot"><figcaption><strong>{{ comparisonTitle }}</strong><span>Diesel</span><span>Electric</span></figcaption>
-        <sc-for list="{{ comparison }}" as="line"><div class="route-line"><div>{{ line.direction }}</div>
-          <div class="tracks"><sc-for list="{{ line.bars }}" as="bar"><div class="route-bar" title="{{ bar.tip }}" aria-label="{{ bar.tip }}"><i style="width:{{ bar.width }}%;background:{{ bar.color }}"></i><b>{{ bar.value }}</b></div></sc-for></div>
-        </div></sc-for>
-      </figure>
-      <details class="data-table" open><summary>Direction details</summary>
-      <div class="scroll-table" tabindex="0" aria-label="Corridor comparison"><div role="table" aria-label="Recorded trips by direction">
-      <div role="row" class="corr-row labels"><span role="columnheader">Direction</span><span role="columnheader">Trips EV / diesel</span><span role="columnheader">Diesel TAT</span><span role="columnheader">EV TAT</span><span role="columnheader">EV charging</span><span role="columnheader">EV − diesel</span><span role="columnheader">EV / diesel kWh/km</span></div>
-      <sc-for list="{{ tatRows }}" as="r"><div role="row" class="corr-row"><strong role="cell">{{ r.dir }}</strong><span role="cell">{{ r.n }}</span><span role="cell">{{ r.di }}</span><span role="cell">{{ r.ev }}</span><span role="cell">{{ r.chg }}</span><span role="cell" style="color:{{ r.gc }}">{{ r.gap }}</span><span role="cell">{{ r.evRate }} / {{ r.dieselRate }}</span></div></sc-for>
-      </div></div></details></section>
+    <sc-if value="{{ est.has }}" hint-placeholder-val="{{ false }}">
+    <section class="wi-card" id="whatif"><div><h2>Charging what-if</h2><p>Optional: try another charger or battery and see how the electric time changes.</p></div><button data-pop="whatif" aria-haspopup="dialog">Open</button></section>
+    </sc-if>
     <footer style="display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--ink2);padding:6px 6px 14px;border-top:1px solid var(--line);margin-top:4px;text-wrap:pretty">
       <sc-if value="{{ est.has }}" hint-placeholder-val="{{ false }}">
         <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding-top:8px">
@@ -950,24 +934,6 @@ class Component extends DCLogic {
           evRate:e.n?e.sec.toFixed(2):'—',dieselRate:d.n?d.sec.toFixed(2):'—',dir:dn,cor:metaOf(c,T0).label,n:e.n+' / '+d.n,ev:e.n?hm(e.tat):'—',di:d.n?hm(d.tat):'—',gap:both?sMin(g):'—',gc:both&&g<=0?'var(--ev-ink)':'var(--ink)',chg:e.n?Math.round(e.chg)+' min':'—',drive:both?sMin(dr):'—',dc:both&&dr<=0?'var(--ev-ink)':'var(--ink)',km:Math.round(avg(s.rows.filter(t=>t.dir===dn).map(t=>t.km))),_g:both?g:null,_c:e.chg,_dn:dn});
       }
     }
-    const metricKey=this.state.corridorMetric || 'time';
-    const metrics=['time','energy'].map(key=>({
-      label:key==='time'?'Journey time':'Energy per km',
-      active:String(key===metricKey),
-      pick:()=>this.setState({corridorMetric:key})
-    }));
-    const timeMode=metricKey==='time';
-    const comparisonTitle=timeMode?'Average TAT · hours and minutes':'Calculated energy · kWh/km';
-    const scale=Math.max(0.001,...tatRows.flatMap(row=>row[metricKey]));
-    const comparison=tatRows.map(row=>({
-      direction:row.dir,
-      bars:row[metricKey].map((amount,index)=>{
-        const value=amount==null?'—':timeMode?hm(amount):amount.toFixed(2);
-        const tip=amount==null?'No records':timeMode?amount.toFixed(1)+' min':value+' kWh/km';
-        return {value,tip:(index?'Electric':'Diesel')+' · '+tip,
-          width:100*amount/scale,color:index?'var(--ev)':'var(--di)'};
-      })
-    }));
     const bigGap=tatRows.filter(r=>r._g!=null).sort((a,b)=>b._g-a._g)[0];
 
     // phases
@@ -1099,7 +1065,7 @@ class Component extends DCLogic {
     return{
       ...this.estVals(),
       hdrRef:this.hdrRef,depotRef:this.depotRef,tabTop:(this.state.hdrH||72)+8,
-      k,corridors,metrics,comparisonTitle,comparison,corSeg,themes,thSeg,tabs,tabSeg,corLabel:M.label,corSub:M.sub,
+      k,corridors,corSeg,themes,thSeg,tabs,tabSeg,corLabel:M.label,corSub:M.sub,
       isEnergy:tab==='energy',isTat:tab==='tat',isPhases:tab==='phases',isTrips:tab==='trips',
       nUnique:rows.length,nInst:all.length,
       miniBars,secSpark,saveSpark,

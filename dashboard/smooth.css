@@ -72,7 +72,7 @@ details::details-content{height:0;overflow:clip;transition:height .35s var(--eas
 #depot .dp-seg{position:relative;isolation:isolate}.dp-seg::before{content:"";position:absolute;z-index:-1;top:4px;bottom:4px;left:0;width:var(--w,0);translate:var(--x,0) 0;border-radius:99px;background:var(--paper);box-shadow:0 2px 8px #6b553026;transition:translate .35s var(--ease),width .35s var(--ease)}
 #depot .dp-seg button[aria-pressed=true]{background:none;box-shadow:none}
 .dp-bt i{cursor:pointer}.dp-bt i:hover{filter:brightness(1.06);transform:translateY(-3px)}.dp-wo .dp-bt i{cursor:default;transform:none;filter:none}
-#depot .dp-table th button{padding:0;font-weight:500;text-decoration:underline;text-decoration-color:#b9b3a6;text-underline-offset:4px}#depot .dp-table th button:hover{color:var(--ev-ink);text-decoration-color:currentColor}.dp-table tbody tr:not(.tot):hover{background:#f6f0e4}
+.dp-table tbody tr:not(.tot):hover{background:var(--card2)}
 .dp-kpi,.dp-card,.dp-track,.dp-bar{transition:opacity .3s}
 @media(max-width:640px){#depot .dp-kpi::after{content:"›";font-size:20px;right:12px;top:8px;bottom:auto;text-decoration:none}}
 /* Model health: pair rows open too */
