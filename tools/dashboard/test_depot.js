@@ -59,6 +59,10 @@ for (const f of pages) assert.ok(/smooth\.js/.test(read(f)) && /smooth\.css/.tes
 const defined = new Set([...code.matchAll(/(?:defs\.|P\.define\('|^  )(\w+)(?: = |', |:\[')/gm)].map((m) => m[1]));
 for (const [, id] of code.matchAll(/<\w+[^>]*? data-pop="(\w+)"/g)) assert.ok(defined.has(id), 'no pop-up called ' + id);
 assert.ok(/id="depot"[^>]*data-source="estimate"/.test(read('estimator.html')) && /depot-ui\.js/.test(read('estimator.html')), 'Trip dashboard has no truck simulation');
+// Layout: corridor comparison only on Recorded trips; what-if is the last card on both pages.
+assert.ok(!/id="recorded"/.test(read('estimator.html')) && /id="recorded"/.test(read('energy.html')), 'Corridor comparison must be on Recorded trips only');
+for (const f of ['energy.html', 'estimator.html']) { const h = read(f), at = h.indexOf('id="whatif"'); assert.ok(at > 0 && at > h.lastIndexOf('<section', at - 40) && !/<section/.test(h.slice(at, h.indexOf('</main>', at))), f + ': what-if must be the last card'); }
+for (const f of ['energy.html', 'estimator.html']) for (const [, id] of read(f).matchAll(/href="#([\w-]+)"/g)) assert.ok(code.includes('id="' + id + '"'), f + ' links to a missing section: ' + id);
 // The scene draws trucks, but the data is from buses: both truck cards and both captions must say so.
 { const v = D.view(trips, D.corridors(trips)[0], false), c = { specs: T.MODEL_INFO.defaultSpecs, soc: T.chargingFor(1, T.MODEL_INFO.defaultSpecs).soc, energy: T.ENERGY_DEFAULTS };
   for (const [id, name] of [['ev', 'Electric truck'], ['ice', 'Diesel truck']]) { const o = D.objects(v, c).find((x) => x.id === id); assert.strictEqual(o.name, name); assert.ok(/recorded on an? (electric|diesel) bus/.test(o.note), name + ' does not say its data is from a bus'); }

@@ -179,6 +179,25 @@ select option{background:var(--card);color:var(--ink)}
       </button>
     </div></div>
 
+    <section class="corridors" id="recorded"><div class="section-head"><div><h2>Recorded corridor performance<button class="info" data-pop="tat" aria-label="What TAT means">i</button></h2><p>Average recorded times include charging. Energy uses the active operating assumptions.</p></div></div>
+      <div class="corr-tools">
+        <div class="route-buttons" role="group" aria-label="Filter by corridor">
+          <sc-for list="{{ corridors }}" as="route"><button aria-pressed="{{ route.active }}" onClick="{{ route.pick }}" title="{{ route.full }}">{{ route.label }}</button></sc-for>
+        </div>
+        <div class="route-buttons" role="group" aria-label="Comparison metric">
+          <sc-for list="{{ metrics }}" as="metric"><button aria-pressed="{{ metric.active }}" onClick="{{ metric.pick }}">{{ metric.label }}</button></sc-for>
+        </div>
+      </div>
+      <figure class="route-plot"><figcaption><strong>{{ comparisonTitle }}</strong><span>Diesel</span><span>Electric</span></figcaption>
+        <sc-for list="{{ comparison }}" as="line"><div class="route-line"><div>{{ line.direction }}</div>
+          <div class="tracks"><sc-for list="{{ line.bars }}" as="bar"><div class="route-bar" title="{{ bar.tip }}" aria-label="{{ bar.tip }}"><i style="width:{{ bar.width }}%;background:{{ bar.color }}"></i><b>{{ bar.value }}</b></div></sc-for></div>
+        </div></sc-for>
+      </figure>
+      <details class="data-table" open><summary>Direction details</summary>
+      <div class="scroll-table" tabindex="0" aria-label="Corridor comparison"><div role="table" aria-label="Recorded trips by direction">
+      <div role="row" class="corr-row labels"><span role="columnheader">Direction</span><span role="columnheader">Trips EV / diesel</span><span role="columnheader">Diesel TAT</span><span role="columnheader">EV TAT</span><span role="columnheader">EV charging</span><span role="columnheader">EV − diesel</span><span role="columnheader">EV / diesel kWh/km</span></div>
+      <sc-for list="{{ tatRows }}" as="r"><div role="row" class="corr-row"><strong role="cell">{{ r.dir }}</strong><span role="cell">{{ r.n }}</span><span role="cell">{{ r.di }}</span><span role="cell">{{ r.ev }}</span><span role="cell">{{ r.chg }}</span><span role="cell" style="color:{{ r.gc }}">{{ r.gap }}</span><span role="cell">{{ r.evRate }} / {{ r.dieselRate }}</span></div></sc-for>
+      </div></div></details></section>
     <section style="background:var(--card);border-radius:6px;padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0;transition:box-shadow .45s">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
         <div><h2 style="margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em">Energy per km, trip by trip</h2><div style="font-size:13px;color:var(--ink2);margin-top:4px">Drag across the chart to inspect a trip · tap to open it</div></div>
@@ -441,6 +460,7 @@ select option{background:var(--card);color:var(--ink)}
     </section>
     </sc-if>
 
+    <section class="wi-card" id="whatif"><div><h2>Charging what-if</h2><p>Optional: try another charger or battery and see how the electric time changes.</p></div><button data-pop="whatif" aria-haspopup="dialog">Open</button></section>
     <footer style="font-size:12px;color:var(--ink2);padding:4px 6px 12px;text-wrap:pretty">{{ nUnique }} unique trips · {{ nInst }} pair records · road-load physics model v2 · estimate until checked against meter data (calibration factor 1.00)</footer>
   </main>
 </div>
@@ -463,6 +483,7 @@ const sum=(a,k)=>a.reduce((s,x)=>s+(x[k]||0),0);
 const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
 const ease=t=>1-Math.pow(1-t,3);
 const dLabel=s=>{const [y,m,d]=s.split('-');return d+' '+MON[+m-1]};
+const sMin=m=>(m>=0?'+':'−')+Math.abs(Math.round(m))+' min';
 const hm=m=>{m=Math.round(m);return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m'};
 const clk=h=>{h=((h%24)+24)%24;let H=Math.floor(h),m=Math.round((h-H)*60);if(m===60){H=(H+1)%24;m=0}return String(H).padStart(2,'0')+':'+String(m).padStart(2,'0')};
 const inr=v=>Math.round(v||0).toLocaleString('en-IN');
@@ -538,7 +559,7 @@ class Component extends DCLogic {
     const k={evSec:S.evSec.toFixed(2),diSec:S.diSec.toFixed(2),saving:Math.round(S.saving),ratio:S.ratio.toFixed(1),evCpk:S.evCpk.toFixed(2),diCpk:S.diCpk.toFixed(2),evPt:Math.round(S.evPt),diPt:Math.round(S.diPt),saved100:Math.round(S.saved100),kmK:(S.km/1000).toFixed(1),chg:Math.round(S.chg),evSpd:S.evSpd.toFixed(1),diSpd:S.diSpd.toFixed(1),litres:inr(S.litres),kmL:S.kmL.toFixed(2)};
 
     const corSeg=seg(CORS.length,CORS.indexOf(cor));
-    const corridors=CORS.map(c=>{const m=metaOf(c,T0);return{label:m.short,full:m.label,pick:()=>this.select(c),fg:c===cor?'var(--ink)':'var(--ink2)'}});
+    const corridors=CORS.map(c=>{const m=metaOf(c,T0);return{active:String(c===cor),label:m.short,full:m.label,pick:()=>this.select(c),fg:c===cor?'var(--ink)':'var(--ink2)'}});
     const TH=[['auto','Auto'],['light','Light'],['dark','Dark']],th=this.state.theme;
     const thSeg=seg(3,TH.findIndex(x=>x[0]===th));
     const themes=TH.map(([id,label])=>({label,pick:()=>this.setTheme(id),fg:id===th?'var(--ink)':'var(--ink2)'}));
@@ -671,10 +692,41 @@ class Component extends DCLogic {
       skeleton=React.createElement('div',{style:{display:'flex',flexDirection:'column',gap:20}},React.createElement('div',{style:{display:'flex',gap:12,flexWrap:'wrap'}},[0,1,2,3].map(i=>sk(i,{flex:'1 1 200px',height:72}))),sk('c',{height:460}));
     }
 
+    // turnaround table
+    const tatRows=[];
+    for(const c of (cor==='All'?CORS.slice(1):[cor])){
+      const s=this.stats(T,c);
+      for(const dn of [...new Set(s.rows.map(t=>t.dir))].sort()){
+        const e=agg(s.ev.filter(t=>t.dir===dn)),d=agg(s.di.filter(t=>t.dir===dn));
+        const both=e.n&&d.n,g=e.tat-d.tat;
+        tatRows.push({
+          time:[d.n?d.tat:null,e.n?e.tat:null],
+          energy:[d.n?d.sec:null,e.n?e.sec:null],
+          evRate:e.n?e.sec.toFixed(2):'—',dieselRate:d.n?d.sec.toFixed(2):'—',dir:dn,n:e.n+' / '+d.n,ev:e.n?hm(e.tat):'—',di:d.n?hm(d.tat):'—',gap:both?sMin(g):'—',gc:both&&g<=0?'var(--ev-ink)':'var(--ink)',chg:e.n?Math.round(e.chg)+' min':'—'});
+      }
+    }
+    const metricKey=this.state.corridorMetric || 'time';
+    const metrics=['time','energy'].map(key=>({
+      label:key==='time'?'Journey time':'Energy per km',
+      active:String(key===metricKey),
+      pick:()=>this.setState({corridorMetric:key})
+    }));
+    const timeMode=metricKey==='time';
+    const comparisonTitle=timeMode?'Average TAT · hours and minutes':'Calculated energy · kWh/km';
+    const scale=Math.max(0.001,...tatRows.flatMap(row=>row[metricKey]));
+    const comparison=tatRows.map(row=>({
+      direction:row.dir,
+      bars:row[metricKey].map((amount,index)=>{
+        const value=amount==null?'—':timeMode?hm(amount):amount.toFixed(2);
+        const tip=amount==null?'No records':timeMode?amount.toFixed(1)+' min':value+' kWh/km';
+        return {value,tip:(index?'Electric':'Diesel')+' · '+tip,
+          width:100*amount/scale,color:index?'var(--ev)':'var(--di)'};
+      })
+    }));
     return{
       operating,
       hdrRef:this.hdrRef,tabTop:(this.state.hdrH||72)+8,
-      k,corridors,corSeg,themes,thSeg,tabs,tabSeg,corLabel:M.label,corSub:M.sub,
+      k,corridors,metrics,comparisonTitle,comparison,tatRows,corSeg,themes,thSeg,tabs,tabSeg,corLabel:M.label,corSub:M.sub,
       isEnergy:tab==='energy',isTat:tab==='tat',isTrips:tab==='trips',isMethod:tab==='method',
       nUnique:rows.length,nInst:all.length,
       miniBars,diSpark,saveSpark,evLine,diLine,evArea,tripPts,tripLabels,tripChartW:nS*40,yTicks,xTicks,gDash,

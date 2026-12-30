@@ -96,7 +96,13 @@ There is no "all corridors" headline. The EV rows lean towards the short Pondich
 | Loading, unloading, return, diesel refuelling | **illustrative**, hatched on the timeline, TAT clock stopped |
 | Battery bar | **schematic**: moves between the 90 / 20 / 80 % limits in `charging_time.py`; SoC was not measured |
 
+## TAT breakdown beside the scene
+
+The live columns group the seven phases: Charging or refuelling = phase 0, Standing = stop + idle, Driving = inching + acceleration + deceleration + cruise. Solid = minutes so far in the replay (`elapsed()`), pale = the whole trip. The pop-up lists all seven phases.
+
 ## Charging what-if
+
+Opened from the last card on the page.
 
 What-if EV TAT = recorded non-charging time + `TAT.chargingFor(distance, specs)`. That function is the existing Estimator rule, ported from `charging_time.py`; the only engine change is the line that exposes it. Sliders cover charger power, battery capacity and energy use.
 

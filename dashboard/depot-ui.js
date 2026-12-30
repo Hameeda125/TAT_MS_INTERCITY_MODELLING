@@ -1,4 +1,4 @@
-/* Depot section: KPIs, replay clock, 3D canvas, detail panel, TAT breakdown, charging what-if.
+/* Depot section: KPIs, replay clock, 3D canvas, live TAT breakdown, object details, and the pop-ups for phases and charging what-if.
  * Recorded trips (energy.html) shows recorded averages. Trip dashboard (estimator.html) shows one uploaded trip:
  * its page sends a 'tat-estimate' event with the finished estimates, and the section starts on the first one.
  * Numbers come from depot-data.js; the scene is loaded on demand from depot-scene.js. */
@@ -29,29 +29,23 @@ function start(host, estimate) {
   <div class="dp-kpis"></div>
   <div class="dp-stage">
     <div class="dp-canvas">
-      <canvas aria-label="3D depot model. The same objects are listed as buttons beside it." role="img"></canvas>
+      <canvas aria-label="3D depot model. Its objects are labelled with buttons." role="img"></canvas>
       <svg class="dp-lines" aria-hidden="true"><path data-l="ev"/><path data-l="ice"/><path data-l="sel"/></svg>
-      <div class="dp-tags" aria-hidden="true"></div>
+      <div class="dp-tags" role="group" aria-label="Objects in the depot"></div>
       <div class="dp-card bus ev" data-c="ev"></div><div class="dp-card bus ice" data-c="ice"></div>
       <div class="dp-card sel" hidden></div><div class="dp-tip" hidden></div>
       <span class="dp-sim">${estimate ? 'Simulated replay of this trip. The order of phases is schematic. Trucks are drawn for illustration: the forecast comes from bus data.' : 'Simulated replay of average recorded times. Not a live feed. Trucks are drawn for illustration: the times were recorded on buses.'}</span>
       <div class="dp-view"><button data-z="1.25" aria-label="Zoom in">+</button><button data-z="0.8" aria-label="Zoom out">−</button><button data-reset>Reset view</button></div>
-      <p class="dp-fail" hidden>This browser could not start 3D graphics. The object list and the breakdown below show the same numbers.</p>
+      <p class="dp-fail" hidden>This browser could not start 3D graphics. The breakdown and the list beside it show the same numbers.</p>
     </div>
-    <aside class="dp-panel" aria-live="polite"></aside>
+    <aside class="dp-panel" id="dp-breakdown" aria-label="TAT breakdown and object details"></aside>
   </div>
   <div class="dp-play">
     <button class="dp-pp"></button>
     <div class="dp-seg" role="group" aria-label="Speed">${[0.5, 1, 2, 4].map((x) => `<button data-speed="${x}">${x}×</button>`).join('')}</div>
     <div class="dp-scrub"><div class="dp-track ev"></div><div class="dp-track ice"></div><input type="range" min="0" max="1000" value="0" aria-label="Turnaround timeline"></div>
     <output class="dp-clock"></output>
-  </div>
-  <section class="dp-block" id="dp-breakdown">
-    <div class="dp-bh"><h2>TAT breakdown</h2><p class="dp-sub" id="dp-basis"></p></div>
-    <div class="dp-bars"></div>
-    <div class="dp-tablewrap"><table class="dp-table"><thead><tr><th>Phase</th><th>EV</th><th>ICE</th><th>Difference</th></tr></thead><tbody></tbody></table></div>
-  </section>
-  <section class="dp-block" id="dp-whatif"></section>`;
+  </div>`;
 
   const canvas = $('canvas'), wrapEl = $('.dp-canvas'), panel = $('.dp-panel'), selCard = $('.dp-card.sel'), tip = $('.dp-tip'), range = $('.dp-scrub input');
   const rule = () => window.TAT.chargingFor;
@@ -80,7 +74,7 @@ function start(host, estimate) {
     drawAll(views);
   }
   function drawAll(views) {
-    drawHead(views); drawKpis(); drawTracks(); drawBars(); drawWhatIf(); drawPanel(); drawBusCards(); lastPhase = ''; tick();
+    drawHead(views); drawKpis(); drawTracks(); drawPanel(); drawBusCards(); lastPhase = ''; tick();
   }
   const gapText = (x) => (!x.winner ? 'Same TAT' : `${x.winner} ${Math.abs(Math.round(x.gap))} min faster`);
 
@@ -92,7 +86,6 @@ function start(host, estimate) {
     const many = s.est.items.length > 1; $('.dp-cors').hidden = !many;
     $('.dp-cors').innerHTML = many ? s.est.items.map((x) => { const d = Math.round(x.r.ev.tat - x.r.ice.tat); return `<button data-trip="${x.id}" aria-pressed="${x.id === s.est.sel}"><span>${esc(x.name)}</span><b class="${d < 0 ? 'ev' : d > 0 ? 'ice' : ''}">${d ? `EV ${Math.abs(d)} min ${d < 0 ? 'faster' : 'slower'}` : 'Same TAT'}</b></button>`; }).join('') : '';
     if (was && was !== head.textContent) { P.enter(head.parentNode, 8, 420); P.enter($('#dp-why'), 8, 420); }
-    $('#dp-basis').textContent = 'Minutes in each phase of this trip. ICE is measured, EV is predicted. The highlighted phase follows the replay. Click a phase for its distance and speed.';
   }
   function drawHead(views) {
     if (v.trip) return drawTripHead();
@@ -104,7 +97,6 @@ function start(host, estimate) {
       : 'No EV trip here needed a charging stop. TAT is the full trip time, from departure to arrival.';
     $('.dp-cors').innerHTML = views.map((x) => `<button data-cor="${esc(x.cor)}" aria-pressed="${x.cor === s.cor}"><span>${esc(x.cor)}</span><b class="${(x.winner || '').toLowerCase()}">${gapText(x)}</b></button>`).join('');
     if (was && was !== head.textContent) { P.enter(head.parentNode, 8, 420); P.enter($('#dp-why'), 8, 420); }
-    $('#dp-basis').textContent = `Average minutes per trip on ${v.cor}: ${v.ev.n} EV and ${v.ice.n} ICE trips${v.strict ? ', same-day pairs only' : ''}. The highlighted phase follows the replay. Click a phase for details.`;
   }
   const shown = {};
   function count(el, key, to, fmt) {
@@ -123,18 +115,32 @@ function start(host, estimate) {
     count(k('nev'), 'nev', v.ev.n, D.f0); count(k('nice'), 'nice', v.ice.n, D.f0);
   }
 
-  // ---------------------------------------------------------------- breakdown
+  // ---------------------------------------------------------------- breakdown: two live columns beside the scene, every phase in a pop-up
   const pct = (x) => (x * 100).toFixed(3) + '%';
+  const GROUPS = [['Charging', 'Refuelling', [0]], ['Standing', 'Standing', [1, 2]], ['Driving', 'Driving', [3, 4, 5, 6]]]; // bottom to top
+  const groupMin = (t, g) => GROUPS[g][2].reduce((a, i) => a + t[i], 0);
+  function liveHtml() {
+    const max = Math.max(v.ev.tat, v.ice.tat);
+    const col = (id, name) => { const x = v[id], seg = (g, live) => { const m = groupMin(x.t, g); return m > 0 ? `<i class="g${g}" ${live ? `data-g="${id}${g}"` : ''} style="height:${live ? 0 : pct(m / max)}">${live ? '<u></u>' : ''}</i>` : ''; };
+      return `<span class="dp-col ${id}"><b>${name}</b><strong data-lm="${id}"></strong><small>of ${D.f0(x.tat)} min</small><span class="dp-tube"><span class="all">${GROUPS.map((_, g) => seg(g)).join('')}</span><span class="now">${GROUPS.map((_, g) => seg(g, true)).join('')}</span></span></span>`; };
+    return `<div class="dp-ph"><h2 tabindex="-1">TAT breakdown</h2></div><button class="dp-live" data-pop="phases" aria-haspopup="dialog" aria-label="TAT breakdown. EV ${D.f0(v.ev.tat)} minutes, ICE ${D.f0(v.ice.tat)} minutes. Show all seven phases."><span class="dp-cols">${col('ev', 'EV')}${col('ice', 'ICE')}</span><span class="dp-more">See all 7 phases</span></button>`;
+  }
+  function live(id, el) { // el = minutes of each phase so far
+    const n = panel.querySelector(`[data-lm=${id}]`); if (!n) return; const max = Math.max(v.ev.tat, v.ice.tat), high = panel.querySelector('.dp-tube').clientHeight;
+    n.textContent = D.f0(el.reduce((a, b) => a + b, 0)) + ' min';
+    GROUPS.forEach((G, g) => { const s = panel.querySelector(`[data-g=${id}${g}]`); if (!s) return; const m = groupMin(el, g); s.style.height = pct(m / max); s.firstChild.textContent = m / max * high > 21 ? `${G[id === 'ev' ? 0 : 1]} ${D.f0(m)}` : ''; });
+  }
   function barRow(id, label, t, total, max) {
-    return `<div class="dp-bar ${id}"><span class="dp-bl">${label}<b>${D.f0(total)} min</b></span><div class="dp-bt">${PH.map((p, i) => (t[i] > 0 ? `<i class="ph${i}" data-pop="phase" data-b="${id}" data-p="${i}" style="width:${pct(t[i] / max)}" title="${p.label}: ${D.f0(t[i])} min"><s></s><u>${t[i] / max > 0.07 ? p.short + ' ' + D.f0(t[i]) : ''}</u></i>` : '')).join('')}</div></div>`;
+    return `<div class="dp-bar ${id}"><span class="dp-bl">${label}<b>${D.f0(total)} min</b></span><div class="dp-bt">${PH.map((p, i) => (t[i] > 0 ? `<i class="ph${i}" data-pop="phase" data-b="${id}" data-p="${i}" style="width:${pct(t[i] / max)}" title="${p.label}: ${D.f0(t[i])} min"><s></s><u>${t[i] / max > (innerWidth < 641 ? 0.21 : 0.155) ? p.short + ' ' + D.f0(t[i]) : ''}</u></i>` : '')).join('')}</div></div>`;
   }
-  function drawBars() {
-    const max = Math.max(v.ev.tat, v.ice.tat), old = {}; $$('.dp-bars i[data-b]').forEach((b) => { old[b.dataset.b + b.dataset.p] = b.style.width; });
-    $('.dp-bars').innerHTML = barRow('ev', 'EV', v.ev.t, v.ev.tat, max) + barRow('ice', 'ICE', v.ice.t, v.ice.tat, max);
-    $$('.dp-bars i[data-b]').forEach((b) => P.animate(b, [{ width: old[b.dataset.b + b.dataset.p] || '0%' }, { width: b.style.width }], 700));
-    $('.dp-table tbody').innerHTML = PH.map((p, i) => `<tr data-r="${i}"><th scope="row"><i class="sw ev ph${i}"></i><i class="sw ice ph${i}"></i><button data-pop="phase" data-p="${i}">${p.label}</button></th><td data-t="ev">${D.f0(v.ev.t[i])} min</td><td data-t="ice">${D.f0(v.ice.t[i])} min</td><td>${D.signed(v.ev.t[i] - v.ice.t[i])} min</td></tr>`).join('')
-      + `<tr class="tot"><th scope="row">Total TAT</th><td>${D.f0(v.ev.tat)} min</td><td>${D.f0(v.ice.tat)} min</td><td>${D.signed(v.gap)} min</td></tr>`;
+  function phasesPop() {
+    const max = Math.max(v.ev.tat, v.ice.tat); lastPhase = ''; requestAnimationFrame(() => v && tick());
+    return { title: 'TAT breakdown', sub: basis(), body: `<p>${v.trip ? 'Minutes in each phase of this trip. ICE is measured, EV is predicted.' : `Average minutes per trip: ${v.ev.n} EV and ${v.ice.n} ICE trips.`} The outlined phase follows the trucks. Click a phase to see what it means.</p>
+      <div class="dp-bars">${barRow('ev', 'EV', v.ev.t, v.ev.tat, max)}${barRow('ice', 'ICE', v.ice.t, v.ice.tat, max)}</div>
+      <table class="dp-table"><thead><tr><th>Phase</th><th>EV min</th><th>ICE min</th><th>Difference</th></tr></thead><tbody>${PH.map((p, i) => `<tr data-r="${i}"><th scope="row"><span class="ev"><i class="sw ph${i}"></i></span><span class="ice"><i class="sw ph${i}"></i></span><button data-pop="phase" data-p="${i}">${p.label}</button></th><td data-t="ev">${D.f0(v.ev.t[i])}</td><td data-t="ice">${D.f0(v.ice.t[i])}</td><td>${D.signed(v.ev.t[i] - v.ice.t[i])}</td></tr>`).join('')}
+      <tr class="tot"><th scope="row">Total TAT</th><td>${D.f0(v.ev.tat)}</td><td>${D.f0(v.ice.tat)}</td><td>${D.signed(v.gap)}</td></tr></tbody></table>` };
   }
+  P.define('phases', phasesPop);
 
   // ---------------------------------------------------------------- pop-ups: the same figures as above, one level deeper
   const pair = (name, note, a, b, max) => `<div class="pop-row"><b>${esc(name)}</b><span>${note}</span>${[['EV', '', a], ['ICE', ' i', b]].map(([l, c, m]) => (m == null ? '' : `<div class="bar${c}"><span>${l}</span><s style="width:${pct(m / (max || 1))}"></s><u>${D.f0(m)} min</u></div>`)).join('')}</div>`;
@@ -149,7 +155,7 @@ function start(host, estimate) {
   function tripPop(id) {
     const c = v.charging, sp = baseSpecs(), warn = v.warning ? `<p class="rule">${esc(v.warning)}</p>` : '';
     if (id === 'charge') return { title: c.stops ? `Charging: ${D.f0(c.minutes)} min` : 'No charging stop needed', sub: basis(),
-      body: `<p>The project’s charging rule compares the energy this trip needs with the battery. The bus leaves at ${Math.round(v.soc.start * 100)}% and never goes below ${Math.round(ctx().soc.min * 100)}%.</p>${fact('Energy needed', D.f0(c.tripEnergyKWh) + ' kWh')}${fact('Range at departure', D.f0(c.rangeKm) + ' km')}${fact('Distance of this trip', D.f0(v.chargeKm) + ' km')}${fact('Charging stops', c.stops)}${fact('Battery on arrival', Math.round(v.soc.end * 100) + '%')}${fact('Bus and charger', `${D.f0(sp.batteryKWh)} kWh, ${D.f0(sp.chargerKW)} kW`)}<p class="note" style="margin-top:14px">Change these under Operating assumptions, or try other values in the charging what-if.</p>` };
+      body: `<p>The project’s charging rule compares the energy this trip needs with the battery. The bus leaves at ${Math.round(v.soc.start * 100)}% and never goes below ${Math.round(ctx().soc.min * 100)}%.</p>${fact('Energy needed', D.f0(c.tripEnergyKWh) + ' kWh')}${fact('Range at departure', D.f0(c.rangeKm) + ' km')}${fact('Distance of this trip', D.f0(v.chargeKm) + ' km')}${fact('Charging stops', c.stops)}${fact('Battery on arrival', Math.round(v.soc.end * 100) + '%')}${fact('Bus and charger', `${D.f0(sp.batteryKWh)} kWh, ${D.f0(sp.chargerKW)} kW`)}<p class="note" style="margin-top:14px">Change these under Operating assumptions, or try other values in the charging what-if at the end of the page.</p>` };
     if (id === 'ev') return { title: `EV TAT: ${D.hm(v.ev.tat)}`, sub: basis(), body: `${warn}<p>This is a prediction. The model estimates the electric bus’s time in each driving phase from your diesel trip, then adds ${D.f0(c.minutes)} min of charging.</p>${v.medAE == null ? '' : `<p>In tests, half of its predictions were within ${Math.round(v.medAE)} min of the recorded time. That is not a guarantee for one trip.</p>`}${besideRecorded('ev')}` };
     return { title: `ICE TAT: ${D.hm(v.ice.tat)}`, sub: basis(), body: `<p>Measured from ${D.f0(v.points)} GPS points in your file, from the first to the last one used.</p>${besideRecorded('ice')}` };
   }
@@ -171,23 +177,29 @@ function start(host, estimate) {
   });
   function phasePop(i) {
     const p = PH[i], max = Math.max(...all.flatMap((c) => [c.ev.t[i], c.ice.t[i]])), kmh = (x) => (x.t[i] > 0.5 && x.d[i] > 0 ? Math.round(x.d[i] / x.t[i] * 60) + ' km/h' : '–'), share = (x) => Math.round(x.t[i] / x.tat * 100) + '% of its TAT', step = (j) => PH[j] && { label: PH[j].label, open: () => phasePop(j) };
-    return { title: p.label, sub: basis(), prev: step(i - 1), next: step(i + 1), body: `<p>${p.what}</p><p class="rule">${p.rule}</p>${two(D.f0(v.ev.t[i]) + ' min', share(v.ev), D.f0(v.ice.t[i]) + ' min', share(v.ice))}${v.trip ? fact('Distance, EV / ICE', `${D.f0(v.ev.d[i])} / ${D.f0(v.ice.d[i])} km`) + (i > 2 ? fact('Average speed, EV / ICE', `${kmh(v.ev)} / ${kmh(v.ice)}`) : '') : ''}${all.length ? `<h3>${v.trip ? 'Recorded averages' : 'On every corridor'}</h3>` : ''}${all.map((c) => pair(c.cor, D.signed(c.ev.t[i] - c.ice.t[i]) + ' min', c.ev.t[i], c.ice.t[i], max)).join('')}` };
+    return { title: p.label, sub: basis(), prev: step(i - 1), next: step(i + 1), body: `<p>${p.what}</p><p class="rule">${p.rule}</p>${two(D.f0(v.ev.t[i]) + ' min', share(v.ev), D.f0(v.ice.t[i]) + ' min', share(v.ice))}${v.trip ? fact('Distance, EV / ICE', `${D.f0(v.ev.d[i])} / ${D.f0(v.ice.d[i])} km`) + (i > 2 ? fact('Average speed, EV / ICE', `${kmh(v.ev)} / ${kmh(v.ice)}`) : '') : ''}${all.length ? `<h3>${v.trip ? 'Recorded averages' : 'On every corridor'}</h3>` : ''}${all.map((c) => pair(c.cor, D.signed(c.ev.t[i] - c.ice.t[i]) + ' min', c.ev.t[i], c.ice.t[i], max)).join('')}<p style="margin-top:16px"><button data-pop="phases">All 7 phases</button></p>` };
   }
   P.define('phase', (el) => phasePop(+el.dataset.p));
 
   // ---------------------------------------------------------------- charging what-if
   const SL = [['chargerKW', 'Charger power', 'kW', 60, 360, 10], ['batteryKWh', 'Battery capacity', 'kWh', 250, 600, 1], ['kWhPerKm', 'Energy use', 'kWh/km', 0.8, 1.8, 0.05]];
-  function drawWhatIf() {
+  const specText = (k, u) => (+s.specs[k]).toLocaleString('en-IN', { maximumFractionDigits: 2 }) + ' ' + u;
+  function whatIfPop() { // opened from the card at the end of the page (#whatif)
     const b = baseSpecs(); if (!s.specs) s.specs = { ...b };
-    $('#dp-whatif').innerHTML = `<div class="dp-bh"><h2>Charging what-if</h2><p class="dp-sub">${v.trip ? 'Predicted driving, stop and idle time, plus charging time from the project’s own rule (charging_time.py). The results above do not change.' : 'Recorded driving, stop and idle time, plus charging time from the project’s own rule (charging_time.py). The recorded results above do not change.'}</p></div>
-      <div class="dp-wi"><div class="dp-sliders">${SL.map(([k, l, u, lo, hi, st]) => `<label><span>${l}<output data-o="${k}"></output></span><input type="range" data-s="${k}" data-u="${u}" min="${Math.min(lo, b[k])}" max="${Math.max(hi, b[k])}" step="${st}" value="${s.specs[k]}"></label>`).join('')}<button data-wr>Use project values</button></div><div class="dp-wo" aria-live="polite"></div></div>`;
-    whatIf();
+    return { title: 'Charging what-if', sub: basis(), body: `<p>${v.trip ? 'Predicted' : 'Recorded'} driving, stop and idle time, plus charging time from the project’s own rule. The dashboard itself does not change.</p>
+      <div class="dp-wo" aria-live="polite">${whatIfHtml()}</div>
+      <div class="dp-sliders">${SL.map(([k, l, u, lo, hi, st]) => `<label><span>${l}<output data-o="${k}">${specText(k, u)}</output></span><input type="range" data-s="${k}" min="${Math.min(lo, b[k])}" max="${Math.max(hi, b[k])}" step="${st}" value="${s.specs[k]}"></label>`).join('')}<button data-wr>Use project values</button></div>` };
   }
-  function whatIf() {
+  P.define('whatif', () => (v && !host.hidden ? whatIfPop() : null));
+  function whatIf(reset) {
+    const pop = document.querySelector('.pop[open]'); if (!pop || !pop.querySelector('.dp-wo')) return;
+    SL.forEach(([k, , u]) => { pop.querySelector(`[data-o=${k}]`).textContent = specText(k, u); if (reset) pop.querySelector(`[data-s=${k}]`).value = s.specs[k]; });
+    pop.querySelector('.dp-wo').innerHTML = whatIfHtml();
+  }
+  function whatIfHtml() {
     const w = D.whatIf(v, s.specs, rule()), soc = ctx().soc, n = Math.round(w.gap);
-    SL.forEach(([k, , u]) => { $(`[data-o=${k}]`).textContent = (+s.specs[k]).toLocaleString('en-IN', { maximumFractionDigits: 2 }) + ' ' + u; });
     const max = Math.max(w.tat, v.ev.tat, v.ice.tat), bar = (c, l, a, z) => `<div class="dp-bar ${c}"><span class="dp-bl">${l}<b>${D.f0(a + z)} min</b></span><div class="dp-bt">${z > 0 ? `<i class="ph0" style="width:${pct(z / max)}" title="Charging: ${D.f0(z)} min"><u>${z / max > 0.13 ? 'Charging ' + D.f0(z) : z / max > 0.04 ? D.f0(z) : ''}</u></i>` : ''}<i class="ph6" style="width:${pct(a / max)}" title="All other phases: ${D.f0(a)} min"><u>All other phases ${D.f0(a)}</u></i></div></div>`;
-    $('.dp-wo').innerHTML = bar('ev', 'EV what-if', w.rest, w.charging) + bar('ev faded', v.trip ? 'EV predicted' : 'EV recorded', w.rest, v.ev.t[0]) + bar('ice', v.trip ? 'ICE measured' : 'ICE recorded', v.ice.tat - v.ice.t[0], v.ice.t[0])
+    return bar('ev', 'EV what-if', w.rest, w.charging) + bar('ev faded', v.trip ? 'EV predicted' : 'EV recorded', w.rest, v.ev.t[0]) + bar('ice', v.trip ? 'ICE measured' : 'ICE recorded', v.ice.tat - v.ice.t[0], v.ice.t[0])
       + `<p><b>${n === 0 ? 'EV and ICE would match.' : `The EV would be ${Math.abs(n)} min ${n > 0 ? 'slower' : 'faster'} than the ICE.`}</b> ${w.stops ? `The rule needs ${w.stops} charging stop${w.stops > 1 ? 's' : ''}, ${D.f0(w.charging)} min.` : 'The rule needs no charging stop.'}</p><p class="dp-note">SoC limits stay at the project’s fixed values: depart at ${Math.round(soc.start * 100)}%, never below ${Math.round(soc.min * 100)}%, charge to ${Math.round(soc.target * 100)}%.</p>`;
   }
 
@@ -196,22 +208,22 @@ function start(host, estimate) {
   function drawPanel() {
     const o = objs.find((x) => x.id === s.sel);
     panel.classList.toggle('open', !!o);
-    panel.innerHTML = o ? `<div class="dp-ph ${o.tone}"><button data-back aria-label="Close and show all objects">All objects</button><h2 tabindex="-1">${o.name}</h2><p><b>${esc(o.head[0])}</b> ${esc(o.head[1])}</p></div>
+    panel.innerHTML = o ? `<div class="dp-ph ${o.tone}"><button data-back aria-label="Close and go back to the TAT breakdown">Back to TAT</button><h2 tabindex="-1">${o.name}</h2><p><b>${esc(o.head[0])}</b> ${esc(o.head[1])}</p></div>
       <dl>${o.rows.map((r) => `<div class="${r.kind}"><dt>${esc(r.label)}${badge(r.kind)}</dt><dd>${esc(r.value)}</dd></div>`).join('')}</dl>${o.note ? `<p class="dp-note">${esc(o.note)}</p>` : ''}`
-      : `<div class="dp-ph"><h2>Explore the depot</h2><p>Click anything in the scene, or choose it here.</p></div><ul>${objs.map((x) => `<li><button data-obj="${x.id}"><i class="dot ${x.tone}"></i><span>${x.name}</span><small>${esc(x.head[0])}</small></button></li>`).join('')}</ul>`;
+      : liveHtml() + (!host.classList.contains('no3d') ? '' : `<ul>${objs.map((x) => `<li><button data-obj="${x.id}"><i class="dot ${x.tone}"></i><span>${x.name}</span><small>${esc(x.head[0])}</small></button></li>`).join('')}</ul>`);
     selCard.hidden = !o || o.id === 'ev' || o.id === 'ice' || !scene;
     if (o) selCard.innerHTML = `<span>${o.name}</span><strong>${esc(o.head[0])}</strong><small>${esc(o.head[1])}</small>`;
     $$('.dp-card.bus').forEach((c) => c.classList.toggle('on', c.dataset.c === s.sel));
-    $('.dp-tags').innerHTML = objs.filter((x) => x.id !== 'ev' && x.id !== 'ice').map((x) => `<button tabindex="-1" data-obj="${x.id}" class="${x.id === s.sel ? 'on' : ''}">${x.name}</button>`).join('');
+    $('.dp-tags').innerHTML = objs.filter((x) => x.id !== 'ev' && x.id !== 'ice').map((x) => `<button data-obj="${x.id}" class="${x.id === s.sel ? 'on' : ''}">${x.name}</button>`).join('');
   }
   function select(id, focusPanel) {
-    if (id === s.sel) return; const prev = s.sel; s.sel = id; drawPanel(); P.enter(panel.firstElementChild.nextElementSibling, 8, 320); if (id) { P.enter(panel.firstElementChild, 8, 320); P.animate(selCard, [{ opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1 }], 260); } if (scene) scene.select(id);
-    if (focusPanel) { const f = id ? panel.querySelector('h2') : panel.querySelector(`[data-obj="${prev}"]`); if (f) f.focus({ preventScroll: true }); }
+    if (id === s.sel) return; const prev = s.sel; s.sel = id; drawPanel(); P.enter(panel.firstElementChild.nextElementSibling, 8, 320); if (!id) tick(); if (id) { P.enter(panel.firstElementChild, 8, 320); P.animate(selCard, [{ opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1 }], 260); } if (scene) scene.select(id);
+    if (focusPanel) { const f = id ? panel.querySelector('h2') : host.querySelector(`[data-obj="${prev}"]`); if (f) f.focus({ preventScroll: true }); }
     wake();
   }
   function drawBusCards() {
     $$('.dp-card.bus').forEach((c) => { const e = c.dataset.c === 'ev';
-      c.innerHTML = `<span>${e ? 'Electric' : 'Diesel'} truck<em></em></span><strong></strong><small></small>${e ? `<div class="dp-batt" title="${v.trip ? 'Battery level follows the charging rule. It is not a measurement.' : 'Battery level is schematic. SoC was not measured.'}"><i></i></div>` : ''}`; });
+      c.innerHTML = `<span><button data-obj="${c.dataset.c}">${e ? 'Electric' : 'Diesel'} truck</button><em></em></span><strong></strong><small></small>${e ? `<div class="dp-batt" title="${v.trip ? 'Battery level follows the charging rule. It is not a measurement.' : 'Battery level is schematic. SoC was not measured.'}"><i></i></div>` : ''}`; });
   }
 
   // ---------------------------------------------------------------- replay
@@ -256,12 +268,13 @@ function start(host, estimate) {
       const first = v.winner && v.winner.toLowerCase() === id && f.stage !== 'board' && o.done; q('em').textContent = first ? 'First' : ''; q('em').hidden = !first;
       if (id === 'ev') { q('.dp-batt i').style.width = pct(battery(o)); q('.dp-batt').classList.toggle('chg', o.charging); }
       const el = D.elapsed(tl[id], f.stage === 'board' ? 0 : o.min);
-      host.querySelectorAll(`#dp-breakdown i[data-b=${id}]`).forEach((b) => { const p = +b.dataset.p; b.firstChild.style.width = pct(v[id].t[p] ? Math.min(1, el[p] / v[id].t[p]) : 0); });
+      live(id, el);
+      document.querySelectorAll(`.pop[open] i[data-b=${id}]`).forEach((b) => { const p = +b.dataset.p; b.firstChild.style.width = pct(v[id].t[p] ? Math.min(1, el[p] / v[id].t[p]) : 0); });
     }
     const act = (id) => (f.stage === 'trip' ? f[id].phase : -1), key = act('ev') + '/' + act('ice');
     if (key !== lastPhase) { lastPhase = key;
-      $$('#dp-breakdown i[data-b]').forEach((b) => b.classList.toggle('on', +b.dataset.p === act(b.dataset.b)));
-      $$('.dp-table td[data-t]').forEach((d) => d.classList.toggle('on', +d.parentNode.dataset.r === act(d.dataset.t))); }
+      document.querySelectorAll('.pop[open] i[data-b]').forEach((b) => b.classList.toggle('on', +b.dataset.p === act(b.dataset.b)));
+      document.querySelectorAll('.pop[open] .dp-table td[data-t]').forEach((d) => d.classList.toggle('on', +d.parentNode.dataset.r === act(d.dataset.t))); }
   }
   // The pill behind the chosen option slides to it.
   function thumbs() { $$('.dp-seg').forEach((g) => { const b = g.querySelector('[aria-pressed=true]'); if (b) { g.style.setProperty('--x', b.offsetLeft + 'px'); g.style.setProperty('--w', b.offsetWidth + 'px'); } }); }
@@ -296,19 +309,21 @@ function start(host, estimate) {
     if (d.mode) setMode(d.mode);
     else if (d.cor) { s.cor = d.cor; recompute(); wake(); window.dispatchEvent(new CustomEvent('tat-corridor', { detail: d.cor })); }
     else if (d.trip) s.est.pick(+d.trip);
-    else if (d.obj) select(d.obj, panel.contains(b));
+    else if (d.obj) select(d.obj, true);
     else if ('back' in d) select(null, true);
     else if (d.speed) { s.speed = +d.speed; drawPlay(); }
     else if (d.z && scene) { scene.zoom(+d.z); wake(); }
     else if ('reset' in d) { select(null); if (scene) scene.reset(); wake(); }
-    else if ('wr' in d) { s.specs = null; drawWhatIf(); }
     else if (b.classList.contains('dp-pp')) { s.playing = !s.playing; drawPlay(); wake(); }
   });
   host.addEventListener('input', (e) => {
     if (e.target === range) { s.playing = false; s.clock = Math.min(TOTAL - 1e-3, range.value / 1000 * TOTAL); drawPlay(); tick(); wake(); }
-    else if (e.target.dataset.s) { s.specs[e.target.dataset.s] = +e.target.value; whatIf(); }
   });
-  for (const [n, on] of [['focusin', 1], ['focusout', 0], ['pointerover', 1], ['pointerout', 0]]) panel.addEventListener(n, (e) => { const b = e.target.closest('[data-obj]'); if (b && scene) { scene.hover(on ? b.dataset.obj : null); wake(); } });
+  // The what-if sliders live in the shared pop-up, outside this section.
+  const onSlide = (e) => { const k = e.target.dataset && e.target.dataset.s; if (k && s.specs && e.target.closest('.pop')) { s.specs[k] = +e.target.value; whatIf(); } };
+  const onReset = (e) => { if (e.target.closest('.pop [data-wr]')) { s.specs = { ...baseSpecs() }; whatIf(true); } };
+  document.addEventListener('input', onSlide); document.addEventListener('click', onReset);
+  for (const [n, on] of [['focusin', 1], ['focusout', 0], ['pointerover', 1], ['pointerout', 0]]) host.addEventListener(n, (e) => { const b = e.target.closest('[data-obj]'); if (b && scene) { scene.hover(on ? b.dataset.obj : null); wake(); } });
   const onKey = (e) => { if (e.key === 'Escape' && s.sel && !P.isOpen) select(null, panel.contains(document.activeElement)); };
   const onView = (e) => { const d = e.detail, same = d.trips === s.trips && d.strict === s.strict && (d.cor === 'All' || d.cor === s.cor); if (same) return; s.trips = d.trips; s.strict = d.strict; if (d.cor !== 'All') s.cor = d.cor; recompute(); wake(); };
   const onScenario = () => { s.specs = null; if (!s.est) recompute(); }; // uploaded trips are estimated again and arrive as a new event
@@ -331,11 +346,11 @@ function start(host, estimate) {
     scene = m.createDepot(canvas, { hubAt: D.HUB_AT, restAt: D.REST_AT, reducedMotion: calm, onSelect: (id) => select(id),
       onHover: (id, x, y) => { tipAt = id ? { x, y } : null; tip.hidden = !id; if (id) { const o = objs.find((q) => q.id === id); tip.innerHTML = `<b>${o.name}</b> ${esc(o.head[0])}`; } wake(); } });
     host.classList.add('ready'); scene.setMode(s.mode); if (s.sel) scene.select(s.sel); drawPanel(); tick(); wake();
-  }).catch((e) => { $('.dp-fail').hidden = false; host.classList.add('no3d'); console.warn('3D view unavailable:', e.message); });
+  }).catch((e) => { $('.dp-fail').hidden = false; host.classList.add('no3d'); drawPanel(); tick(); console.warn('3D view unavailable:', e.message); });
 
   function destroy() {
     gone = true; cancelAnimationFrame(raf); visible = false; io.disconnect(); ro.disconnect(); if (scene) scene.dispose(); scene = null;
-    window.removeEventListener('keydown', onKey); window.removeEventListener('tat-view', onView); window.removeEventListener('tat-scenario-change', onScenario); window.removeEventListener('tat-estimate', onEstimate); document.removeEventListener('visibilitychange', wake); host.replaceChildren();
+    document.removeEventListener('input', onSlide); document.removeEventListener('click', onReset); window.removeEventListener('keydown', onKey); window.removeEventListener('tat-view', onView); window.removeEventListener('tat-scenario-change', onScenario); window.removeEventListener('tat-estimate', onEstimate); document.removeEventListener('visibilitychange', wake); host.replaceChildren();
   }
   window.addEventListener('pagehide', (e) => { if (!e.persisted) destroy(); });
   window.TATDepot = { destroy, seek(sec) { s.playing = false; s.clock = sec; drawPlay(); tick(); wake(); }, get scene() { return scene; }, get frame() { return cur; }, state: s };
