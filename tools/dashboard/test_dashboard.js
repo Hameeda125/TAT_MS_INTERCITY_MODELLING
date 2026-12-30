@@ -29,7 +29,7 @@ for (const scope of ['STRICT', 'NONSTRICT', 'COMBINED']) {
 }
 assert.throws(() => T.estimateRows(sample.rows, {}, {chargerKW: 0}), /Invalid charging specification/);
 assert.throws(() => T.estimateRows([], {}), /too few/);
-for (const name of ['index.html','estimator.html','energy.html','checks.html']) {
+for (const name of ['index.html','estimator.html','energy.html','checks.html','month.html']) {
   const html = fs.readFileSync(path.join(site,name),'utf8');
   assert.ok(html.includes('live-update.js'));
   for (const match of html.matchAll(/(?:src|href)="([^"?#]+)(?:\?[^"#]*)?"/g)) {

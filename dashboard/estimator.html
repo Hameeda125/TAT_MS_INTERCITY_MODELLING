@@ -18,9 +18,10 @@
 <script src="smooth.js"></script>
 <script defer src="depot-data.js"></script>
 <script defer src="depot-ui.js"></script>
+<script defer src="month-data.js"></script>
 </head>
 <body>
-<nav aria-label="Dashboard pages" style="padding:12px 24px;font:14px system-ui;display:flex;gap:20px;background:#173d2c"><b class="institute">IIT Madras <span>/</span> Transport research</b><a style="color:white" href="study.html">Study overview</a><a aria-current="page" style="color:white" href="estimator.html">Trip dashboard</a><a style="color:white" href="energy.html">Recorded trips</a><a style="color:white" href="checks.html">Model health</a></nav>
+<nav aria-label="Dashboard pages" style="padding:12px 24px;font:14px system-ui;display:flex;gap:20px;background:#173d2c"><b class="institute">IIT Madras <span>/</span> Transport research</b><a style="color:white" href="study.html">Study overview</a><a aria-current="page" style="color:white" href="estimator.html">Trip dashboard</a><a style="color:white" href="month.html">Trips to Rupees</a><a style="color:white" href="energy.html">Recorded trips</a><a style="color:white" href="checks.html">Model health</a></nav>
 <div id="scenario-panel"></div>
 <x-dc>
 <helmet>
@@ -201,7 +202,7 @@ select option{background:var(--card);color:var(--ink)}
       </sc-if>
 
       <sc-if value="{{ est.has }}" hint-placeholder-val="{{ false }}">
-        <nav class="result-links" aria-label="Selected trip sections"><a href="#depot">Bus simulation</a><a href="#dp-breakdown">Driving phases</a><a href="#dp-whatif">Charging what-if</a><a href="#energy-result">Energy and cost</a><a href="#recorded">Recorded corridors</a></nav>
+        <nav class="result-links" aria-label="Selected trip sections"><a href="#depot">Bus simulation</a><a href="#dp-breakdown">Driving phases</a><a href="#dp-whatif">Charging what-if</a><a href="#energy-result">Energy and cost</a><a href="#recorded">Recorded corridors</a><a href="month.html">See your month</a></nav>
         <details class="report-menu" aria-label="Trip report">
           <summary>Download report</summary><p>{{ es.exportNote }}</p>
           <button disabled="{{ es.exportDisabled }}" onClick="{{ es.exportPdf }}">Download PDF</button>

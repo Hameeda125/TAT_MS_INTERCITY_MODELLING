@@ -1,6 +1,6 @@
 # TAT integrated application
 
-The four-page dashboard uses the saved FULL_DL five-seed ensembles from this repository and the current training workbooks from `Hameeda125/TAT_MS_INTERCITY`. No manual Excel upload is required to update the published dashboard.
+The five-page dashboard uses the saved FULL_DL five-seed ensembles from this repository and the current training workbooks from `Hameeda125/TAT_MS_INTERCITY`. No manual Excel upload is required to update the published dashboard.
 
 ## Daily use
 
@@ -18,6 +18,17 @@ The Trip dashboard (`estimator.html`) shows the same depot after a GPS file is u
 
 `dashboard/depot-data.js` holds the calculations, `depot-ui.js` the page section and `depot-scene.js` the Three.js scene. Sources and gaps are listed in `DATA_MAPPING.md`.
 
+## Trips to Rupees
+
+`month.html` turns one trip into a month of work for one vehicle, diesel beside electric, in five steps: Clock (turnaround time), Count (trips a month), Compare (utilisation efficiency), Cash (revenue) and Charge (energy).
+
+- **Trip:** the last estimate from the Trip dashboard, the recorded averages of a corridor, or an example truck. Estimates are passed on as a small summary in this browser tab (`sessionStorage`). GPS points are never stored. A forecast that the estimator marks as out of range gives no electric result.
+- **Inputs:** working hours and days, time between trips, rate, vehicles, and how charging and trips are counted. They are kept in this browser (`localStorage`). Prices, battery and charger come from Operating assumptions. Revenue stays empty until a rate is typed.
+- **Recharge rule:** the Trip dashboard counts charging on the way only. A month also needs the recharge before the next trip. The energy to put back is the smaller of the trip energy and the battery between 90% and 20%. If the vehicle charges while it waits, the time between trips is the longer of the wait and the recharge. Otherwise the two are added.
+- **Not included:** loan, driver, tolls, tyres, maintenance, payload, queues for a charger, battery ageing, peak tariffs and diesel refuelling time. The result is not profit.
+
+`fleet-math.js` holds all the calculations, `month-data.js` supplies the trips and `month-ui.js` draws the page. `tools/dashboard/test_month.js` checks them.
+
 ## One-time hosting
 
 Repository Settings > Pages > Source must be **GitHub Actions**. An owner/admin must change this if needed. The workflow requires Pages and Actions to be enabled. Each successful build also uploads a downloadable `tat-dashboard-website` artifact before deployment.
@@ -32,6 +43,7 @@ npm ci
 python tools/dashboard/build.py --part1 ../TAT_MS_INTERCITY --out site
 node tools/dashboard/test_dashboard.js site
 node tools/dashboard/test_depot.js site
+node tools/dashboard/test_month.js site
 python -m http.server 8765 --bind 127.0.0.1 --directory site
 ```
 

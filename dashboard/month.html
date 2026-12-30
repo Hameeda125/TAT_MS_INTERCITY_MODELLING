@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trips to Rupees — EV vs Diesel</title>
+<link rel="stylesheet" href="study.css">
+<link rel="stylesheet" href="depot.css">
+<link rel="stylesheet" href="smooth.css">
+<link rel="stylesheet" href="month.css">
+<script src="smooth.js"></script>
+<script defer src="data/model_bundle.js"></script>
+<script defer src="data/trips.js"></script>
+<script defer src="tat_estimator.js"></script>
+<script defer src="scenario.js"></script>
+<script defer src="fleet-math.js"></script>
+<script defer src="month-data.js"></script>
+<script defer src="month-ui.js"></script>
+<script defer src="live-update.js"></script>
+</head>
+<body class="mo">
+<nav aria-label="Dashboard pages" style="padding:12px 24px;font:14px system-ui;display:flex;gap:20px"><b class="institute">IIT Madras <span>/</span> Transport research</b><a href="study.html">Study overview</a><a href="estimator.html">Trip dashboard</a><a aria-current="page" href="month.html">Trips to Rupees</a><a href="energy.html">Recorded trips</a><a href="checks.html">Model health</a></nav>
+<main>
+  <div class="mo-head">
+    <h1>Trips to Rupees</h1>
+    <p>One trip saves minutes. See what a month of them is worth.</p>
+    <div id="mo-verdict" aria-live="polite"></div>
+  </div>
+
+  <section id="mo-source" aria-labelledby="mo-source-h">
+    <h2 id="mo-source-h">Which trip?</h2>
+    <div class="mo-seg" role="radiogroup" aria-labelledby="mo-source-h">
+      <label><input type="radio" name="source" value="trip"><span>My trip</span></label>
+      <label><input type="radio" name="source" value="recorded"><span>Recorded route</span></label>
+      <label><input type="radio" name="source" value="example"><span>Example truck</span></label>
+    </div>
+    <div id="mo-pick"></div>
+    <div id="mo-blocked"></div>
+  </section>
+
+  <section id="mo-inputs" aria-labelledby="mo-inputs-h">
+    <div class="mo-row"><h2 id="mo-inputs-h">Your month</h2><button type="button" class="mo-btn" id="mo-reset">Reset</button></div>
+    <div id="mo-fields" class="mo-fields"></div>
+    <details class="mo-more"><summary>More settings</summary><p>Leave a box empty to use the value shown in grey. If you run trucks, type your own figures: the dashboard’s estimates are for an intercity bus.</p><div id="mo-fields-more" class="mo-fields"></div></details>
+    <p id="mo-assume" class="mo-note"></p>
+  </section>
+  <div id="scenario-panel"></div>
+
+  <div id="mo-results">
+    <p id="mo-old" class="mo-old" role="status"></p>
+    <h2 class="mo-h">One vehicle, one month</h2>
+    <ol id="mo-chain" class="mo-chain"></ol>
+    <section id="mo-day"></section>
+    <section id="mo-help"></section>
+    <section id="mo-fleet"></section>
+    <section id="mo-notes"></section>
+  </div>
+  <noscript>This page needs JavaScript.</noscript>
+</main>
+</body>
+</html>

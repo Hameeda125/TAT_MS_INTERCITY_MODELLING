@@ -135,3 +135,18 @@ Departure, minimum and target SoC have no slider because the rule fixes them. A 
 | Recorded averages for comparison | `data/trips.js`, same direction | Recorded |
 
 The order of phases in the replay is schematic. Several charging stops are drawn as one. If the estimator returns a warning, it is shown above the figures and in the EV pop-up.
+
+## Trips to Rupees (`month.html`)
+
+| Shown | Source | Label |
+|---|---|---|
+| Diesel trip time and distance, own trip | `r.ice`, from the uploaded GPS file. The distance is used for both vehicles. | Measured |
+| Electric trip time, own trip | `r.ev.tatBeforeCharging`, plus charging on the way from the `charging_time.py` rule | Predicted |
+| Trip times and distance, recorded route | `data/trips.js`, unique trips (`u = 1`) of the corridor, both directions | Recorded |
+| Typical range | Electric time moved by the model's median absolute error, slower and quicker | Predicted |
+| Recharge between trips | Same battery limits as `charging_time.py`, with the battery and charger from Operating assumptions | Estimated |
+| Hours, days, time between trips, vehicles | Start values on the page: 20 h, 25 days, 60 min, 1 | Assumed, or Yours once typed |
+| Rate for one trip, share of trips paid | Typed by the user. No default rate. | Yours |
+| km for each litre, kWh for each km at the charger | Physics model, unless typed | Estimated, or Yours |
+| Diesel price, tariff | Operating assumptions | Assumed |
+| Example truck | Fixed example in `month-data.js` with its own prices. Operating assumptions do not change it. | Example |
