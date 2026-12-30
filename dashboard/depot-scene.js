@@ -4,11 +4,11 @@ import * as THREE from './three.module.min.js';
 import { OrbitControls } from './OrbitControls.js';
 
 const C = { bg: 0xf7f3ea, ground: 0xd3e2bf, slab: 0xe4d9c4, road: 0x82878d, kerb: 0xf6f1e6, line: 0xfdf9ee, plaza: 0xdcd6c8, white: 0xfffdf7,
-  ev: 0x12a08c, evDark: 0x0b6f62, evSoft: 0xa9ddd2, ice: 0xe8872b, iceDark: 0xb55f12, iceSoft: 0xf6cf9f, glass: 0x5b7482, dark: 0x4a5258,
-  wall: 0xf3e6d3, roof: 0xc9b8e0, roof2: 0xf0b8a8, tree: 0x9cc58a, tree2: 0x7fb27a, trunk: 0xa98363, hill: 0xcfdcb8, blue: 0xa9cfe4, skin: 0xe8b990, ring: 0xff7a1a };
+  ev: 0x1fa24a, evDark: 0x14703a, evSoft: 0xb4e2bf, ice: 0xdc3a33, iceDark: 0x9c1f1c, iceSoft: 0xf6c0ba, glass: 0x5b7482, dark: 0x4a5258,
+  wall: 0xf3e6d3, roof: 0xc9b8e0, roof2: 0xe9cda0, crate: 0xd2a56d, tree: 0x9cc58a, tree2: 0x7fb27a, trunk: 0xa98363, hill: 0xcfdcb8, blue: 0xa9cfe4, skin: 0xe8b990, ring: 0xff7a1a };
 const HW = 14, HD = 6.4, CR = 4.6;             // highway loop: half width, half depth, corner radius
 const LANE = { ev: -0.62, ice: 0.62 };          // positive = infield side
-const BAY = { hub: -2.7, rest: -2.7, fuel: 2.7 }; // highway stops sit on the far side so a parked bus is never hidden
+const BAY = { hub: -2.7, rest: -2.7, fuel: 2.7 }; // highway stops sit on the far side so a parked truck is never hidden
 
 /* Loop path by arc length: u = 0 at the depot (left), 0.5 at the terminal (right), outbound along the back. */
 const loop = (() => {
@@ -109,7 +109,7 @@ export function createDepot(canvas, { onHover, onSelect, hubAt, restAt, reducedM
   }
   ribbon(C.kerb, -1.6, 1.6, 0.0); ribbon(C.road, -1.4, 1.4, 0.03);
   for (let i = 0; i < 64; i++) ribbon(C.line, -0.05, 0.05, 0.05, i / 64, i / 64 + 0.007, 2);
-  const slip = (u0, off) => { // surface under the lay-by that a bus follows
+  const slip = (u0, off) => { // surface under the lay-by that a truck follows
     const pts = []; for (let i = 0; i <= 30; i++) pts.push(u0 - 0.062 + 0.124 * i / 30);
     const arr = [], p = [0, 1, 2, 3].map(() => new THREE.Vector3());
     for (let i = 0; i < 30; i++) {
@@ -159,7 +159,7 @@ export function createDepot(canvas, { onHover, onSelect, hubAt, restAt, reducedM
   part(hub, G.box, C.evDark, hp.x, 2.45, cz - 0.5, 5.6, 0.12, 2.2, 0, 0.16, 0);
   for (let i = -2; i <= 2; i++) part(hub, G.box, C.evSoft, hp.x + i * 1.08, 2.53, cz - 0.5, 0.95, 0.06, 1.9, 0, 0.16, 0);
   bake(hub); hit(hub, hp.x, 0, cz, 5.4, 2.7, 3, 3.1);
-  const cable = new THREE.Mesh(keep(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(hp.x - 1.45, 1.0, cz + 0.24), new THREE.Vector3(hp.x - 1.7, 0.2, cz + 0.7), new THREE.Vector3(hp.x - 1.3, 0.75, hp.z)), 16, 0.06, 6)), material(hub, C.evDark));
+  const cable = new THREE.Mesh(keep(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(hp.x - 1.45, 1.0, cz + 0.24), new THREE.Vector3(hp.x - 1.3, 0.15, cz + 0.65), new THREE.Vector3(hp.x - 0.3, 0.45, hp.z - 0.5)), 16, 0.06, 6)), material(hub, C.evDark));
   cable.visible = false; hub.add(cable);
 
   // ---- rest stop
@@ -185,28 +185,37 @@ export function createDepot(canvas, { onHover, onSelect, hubAt, restAt, reducedM
   box(term, C.white, 16.5, 0.05, 0, 1.3, 0.14, 4.6); for (const z of [-1.9, 1.9]) box(term, C.dark, 16.6, 0.1, z, 0.12, 1.7, 0.12); box(term, C.roof2, 16.6, 1.75, 0, 1.6, 0.13, 4.8);
   bake(term); hit(term, 17.8, 0, 0, 4.8, 2.3, 6, 3.3);
 
-  // ---- buses (model faces +x)
-  function bus(id, tone, main, dark, soft) {
-    const g = group(id, tone);
-    box(g, main, 0, 0.24, 0, 2.5, 0.42, 0.82); box(g, C.white, 0, 0.66, 0, 2.5, 0.2, 0.82); box(g, main, 0, 1.18, 0, 2.5, 0.16, 0.82);
-    box(g, C.glass, 0, 0.84, 0, 2.44, 0.36, 0.78); box(g, C.glass, 1.24, 0.55, 0, 0.06, 0.62, 0.7);
-    for (const x of [-0.75, -0.1, 0.55]) box(g, main, x, 0.84, 0, 0.07, 0.36, 0.83);
-    box(g, C.white, 1.27, 0.34, 0.28, 0.04, 0.12, 0.16); box(g, C.white, 1.27, 0.34, -0.28, 0.04, 0.12, 0.16);
-    if (id === 'ev') { box(g, dark, -0.35, 1.34, 0, 1.3, 0.16, 0.6); box(g, soft, 0.72, 1.34, 0, 0.4, 0.1, 0.5); }
-    else { box(g, dark, -0.8, 1.34, 0, 0.5, 0.14, 0.55); box(g, C.dark, -1.2, 0.2, 0.25, 0.2, 0.1, 0.1); }
-    for (const x of [-0.8, 0.8]) for (const z of [-0.36, 0.36]) part(g, G.cyl, C.dark, x, 0.24, z, 0.46, 0.16, 0.46, 0, Math.PI / 2, 0);
-    bake(g); hit(g, 0, 0, 0, 2.8, 1.6, 1.1, 2); g.scale.setScalar(1.22); return g;
+  // ---- trucks (model faces +x). Shape and badge differ as well as colour, so the two can be told apart without it.
+  const badge = (pts) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.04, bevelEnabled: false }); return keep(g); };
+  G.bolt = badge([[0.1, 0.5], [-0.3, -0.08], [-0.04, -0.08], [-0.12, -0.5], [0.3, 0.1], [0.04, 0.1]]);
+  G.drop = badge(Array.from({ length: 17 }, (_, i) => { const a = Math.PI * (-1.2 + 1.4 * i / 16); return [0.3 * Math.cos(a), -0.16 + 0.3 * Math.sin(a)]; }).concat([[0, 0.5]]));
+  function truck(id, tone, main, dark, soft) {
+    const g = group(id, tone), ev = id === 'ev', mark = ev ? G.bolt : G.drop;
+    box(g, C.dark, -0.05, 0.24, 0, 2.8, 0.14, 0.6);                                                       // chassis
+    box(g, main, -0.46, 0.4, 0, 1.98, 1.08, 0.88); box(g, C.white, -0.46, 0.5, 0, 1.99, 0.12, 0.9);       // cargo body
+    box(g, dark, -0.46, 1.48, 0, 2.02, 0.05, 0.92); box(g, soft, -1.46, 0.46, 0, 0.03, 0.94, 0.74); box(g, dark, -1.48, 0.46, 0, 0.03, 0.94, 0.04); // roof edge, rear doors
+    box(g, main, 1.0, 0.3, 0, 0.7, 0.86, 0.82); box(g, dark, 0.98, 1.16, 0, 0.62, 0.06, 0.8);              // cab
+    box(g, C.glass, 1.35, 0.72, 0, 0.03, 0.36, 0.72); box(g, C.glass, 1.06, 0.74, 0, 0.36, 0.3, 0.84);     // windows
+    for (const z of [-0.29, 0.29]) box(g, C.white, 1.36, 0.42, z, 0.03, 0.1, 0.16);
+    part(g, mark, C.white, -0.46, 1.0, 0.44, 0.78, 0.7, 1); part(g, mark, C.white, -0.46, 1.0, -0.44, 0.78, 0.7, 1, Math.PI);
+    part(g, mark, C.white, -0.46, 1.52, 0, 0.9, 0.8, 1, 0, -Math.PI / 2, 0);                               // badge on both sides and the roof
+    if (ev) { box(g, soft, -0.02, 0.16, 0, 0.92, 0.24, 0.84); part(g, G.box, main, 0.84, 1.3, 0, 0.42, 0.06, 0.74, 0, 0, -0.5); box(g, soft, 1.36, 0.34, 0, 0.02, 0.05, 0.4); } // battery pack, wind deflector
+    else {
+      for (const z of [-0.33, 0.33]) { part(g, G.cyl, C.dark, 0.58, 1.12, z, 0.1, 1.2, 0.1); part(g, G.cyl, soft, 0.05, 0.3, z * 1.12, 0.26, 0.62, 0.26, 0, 0, Math.PI / 2); } // exhaust stacks, fuel tanks
+      box(g, C.dark, 1.36, 0.4, 0, 0.02, 0.24, 0.34);                                                      // grille
+    }
+    for (const x of [-1.12, -0.72, 0.98]) for (const z of [-0.36, 0.36]) part(g, G.cyl, C.dark, x, 0.23, z, 0.44, 0.18, 0.44, 0, Math.PI / 2, 0);
+    bake(g); hit(g, 0, 0, 0, 3, 1.7, 1.1, 2.1); g.scale.setScalar(1.22); return g;
   }
-  const buses = { ev: bus('ev', 'ev', C.ev, C.evDark, C.evSoft), ice: bus('ice', 'ice', C.ice, C.iceDark, C.iceSoft) };
+  const trucks = { ev: truck('ev', 'ev', C.ev, C.evDark, C.evSoft), ice: truck('ice', 'ice', C.ice, C.iceDark, C.iceSoft) };
   const smokeMat = keep(new THREE.MeshBasicMaterial({ color: 0xb9b2a6, transparent: true, opacity: 0.5, depthWrite: false }));
   const smoke = Array.from({ length: 5 }, () => { const m = new THREE.Mesh(G.ball, smokeMat); scene.add(m); return m; });
 
-  // passengers: four per bus, shared geometry
-  const people = [];
-  const body = keep(new THREE.CapsuleGeometry(0.11, 0.26, 3, 8));
+  // cargo: five crates per truck, shared geometry
+  const crates = [];
   for (const id of ['ev', 'ice']) for (let i = 0; i < 5; i++) {
-    const g = new THREE.Group(), b = new THREE.Mesh(body, material(groups[id], id === 'ev' ? (i % 2 ? C.evSoft : C.ev) : (i % 2 ? C.iceSoft : C.ice))), h = new THREE.Mesh(G.ball, material(groups[id], C.skin));
-    b.position.y = 0.32; h.position.y = 0.66; h.scale.setScalar(0.2); b.castShadow = true; g.add(b, h); scene.add(g); people.push({ g, id, i });
+    const g = new THREE.Group(), b = new THREE.Mesh(G.box, material(groups[id], C.crate)), s = new THREE.Mesh(G.box, material(groups[id], id === 'ev' ? C.ev : C.ice));
+    b.scale.set(0.42, 0.36, 0.42); b.position.y = 0.18; s.scale.set(0.44, 0.08, 0.44); s.position.y = 0.2; b.castShadow = true; g.add(b, s); scene.add(g); crates.push({ g, id, i });
   }
 
   // selection ring
@@ -263,34 +272,34 @@ export function createDepot(canvas, { onHover, onSelect, hubAt, restAt, reducedM
   const offsetAt = (id, u, charges) => {
     let o = LANE[id];
     if (id === 'ev' && charges) o += (BAY.hub - LANE.ev) * pull(u, HUB_U, 0.055);
-    // both buses use the rest stop, side by side
+    // both trucks use the rest stop, side by side
     o += (BAY.rest - LANE[id]) * pull(u, REST_U, 0.055) * (id === 'ice' ? 0.42 : 1);
     if (id === 'ice') o += (BAY.fuel - LANE.ice) * pull(u, FUEL_U, 0.055);
     return o;
   };
   function place(id, u, charges) {
-    const g = buses[id], e = 0.004; onLoop(u - e, offsetAt(id, wrap(u - e), charges), p0); onLoop(u + e, offsetAt(id, wrap(u + e), charges), p1);
+    const g = trucks[id], e = 0.004; onLoop(u - e, offsetAt(id, wrap(u - e), charges), p0); onLoop(u + e, offsetAt(id, wrap(u + e), charges), p1);
     onLoop(u, offsetAt(id, wrap(u), charges), v3); g.position.x = v3.x; g.position.z = v3.z; g.rotation.y = Math.atan2(-(p1.z - p0.z), p1.x - p0.x);
   }
   /* s: { ev, ice: {u, moving, charging, fuelling, running, charges}, board: 0..1|null, alight: 0..1|null, time } */
   let state = null;
   function setState(s) { state = s; dirty = true; }
   function apply(s, time) {
-    for (const id of ['ev', 'ice']) { place(id, s[id].u, s[id].charges); buses[id].userData.bob = s[id].moving && !reducedMotion ? Math.sin(time * 18 + (id === 'ev' ? 0 : 2)) * 0.012 : 0; }
+    for (const id of ['ev', 'ice']) { place(id, s[id].u, s[id].charges); trucks[id].userData.bob = s[id].moving && !reducedMotion ? Math.sin(time * 18 + (id === 'ev' ? 0 : 2)) * 0.012 : 0; }
     cable.visible = !!s.ev.charging; hose.visible = !!s.ice.fuelling;
-    people.forEach(({ g, id, i }) => {
-      const b = buses[id].position, side = id === 'ev' ? -1.7 : 1.7; let k = 0, x = 0, z = 0; g.visible = true;
-      if (s.alight != null) { x = 16.4 + (i % 2) * 0.5; z = side * 0.7 + (i - 2) * 0.42; k = smooth(s.alight * 1.5 - i * 0.1); }
-      else { x = -16.1 - (i % 2) * 0.5; z = side + (i - 2) * 0.5; k = s.board != null ? 1 - smooth(s.board * 1.5 - i * 0.1) : s.waiting ? 1 : 0; }
-      g.position.set(b.x + (x - b.x) * k, 0.16, b.z + (z - b.z) * k); g.visible = k > 0.03; g.rotation.y = i;
+    crates.forEach(({ g, id, i }) => { // stacked behind the open rear doors: loaded one by one, unloaded further back so the truck does not hide them
+      const t = trucks[id], k = s.alight != null ? smooth(s.alight * 1.5 - i * 0.1) : s.board != null ? 1 - smooth(s.board * 1.5 - i * 0.1) : 0;
+      const back = 1.6 + k * ((s.alight != null ? 2.7 : 0.75) + Math.floor(i / 2) * 0.55), side = (i % 2 - 0.5) * 0.5 * k, c = Math.cos(t.rotation.y), n = Math.sin(t.rotation.y);
+      g.position.set(t.position.x - c * back + n * side, 0.05 + 0.6 * (1 - k) + Math.sin(k * Math.PI) * 0.25, t.position.z + n * back + c * side); g.rotation.y = t.rotation.y; g.visible = k > 0.04;
     });
-    const ib = buses.ice; smoke.forEach((m, i) => {
+    const ib = trucks.ice; smoke.forEach((m, i) => {
       const a = (time * 0.7 + i / smoke.length) % 1; m.visible = !!s.ice.running && !reducedMotion && mode !== 'ev';
-      m.position.set(ib.position.x - Math.cos(ib.rotation.y) * (1.4 + a * 0.9), 0.35 + a * 0.8, ib.position.z + Math.sin(ib.rotation.y) * (1.4 + a * 0.9)); m.scale.setScalar(0.12 + a * 0.32);
+      const d = 0.7 - a * 1.1; // rises from the exhaust stacks and trails behind the cab
+      m.position.set(ib.position.x + Math.cos(ib.rotation.y) * d, 2.1 + a * 0.9, ib.position.z - Math.sin(ib.rotation.y) * d); m.scale.setScalar(0.12 + a * 0.32);
     });
   }
   const project = (v) => { v3.copy(v).project(cam); return { x: (v3.x + 1) / 2 * size.w, y: (1 - v3.y) / 2 * size.h }; };
-  function anchor(id) { const g = groups[id]; const a = g.userData.anchor.clone(); if (g === buses.ev || g === buses.ice) a.add(g.position); else a.y += g.position.y; return project(a); }
+  function anchor(id) { const g = groups[id]; const a = g.userData.anchor.clone(); if (g === trucks.ev || g === trucks.ice) a.add(g.position); else a.y += g.position.y; return project(a); }
 
   function render(dt, time) {
     let busy = dirty || !!tween; dirty = false;

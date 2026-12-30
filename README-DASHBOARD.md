@@ -12,9 +12,9 @@ Open pages check for a new deployment every minute. Home, Energy and Model healt
 
 ## Depot view
 
-The site opens on Recorded trips (`energy.html`), which starts with an animated 3D depot. Both buses leave together and run through the average recorded minutes of each TAT phase, so the faster one visibly arrives first. Click an object, or use the list beside the scene, to see its figures. Values marked Estimated or Assumed are not measurements, and the hatched parts of the timeline (boarding, alighting, return, refuelling) have no recorded duration. The existing charts follow below and share the corridor and same-day filters.
+The site opens on Recorded trips (`energy.html`), which starts with an animated 3D depot. An electric truck (green) and a diesel truck (red) leave together and run through the average recorded minutes of each TAT phase, so the faster one visibly arrives first. Click an object, or use the list beside the scene, to see its figures. Values marked Estimated or Assumed are not measurements, and the hatched parts of the timeline (boarding, alighting, return, refuelling) have no recorded duration. The existing charts follow below and share the corridor and same-day filters.
 
-The Trip dashboard (`estimator.html`) shows the same depot after a GPS file is uploaded or the sample trip is run. There the diesel bus uses the times measured from that file and the electric bus uses the predicted times. With several files, buttons above the scene switch between trips. The scene stays hidden until an estimate exists.
+The Trip dashboard (`estimator.html`) shows the same depot after a GPS file is uploaded or the sample trip is run. There the diesel truck uses the times measured from that file and the electric truck uses the predicted times. The trucks are a drawing only: the recorded times and the model come from intercity buses, and the page says so. With several files, buttons above the scene switch between trips. The scene stays hidden until an estimate exists.
 
 `dashboard/depot-data.js` holds the calculations, `depot-ui.js` the page section and `depot-scene.js` the Three.js scene. Sources and gaps are listed in `DATA_MAPPING.md`.
 

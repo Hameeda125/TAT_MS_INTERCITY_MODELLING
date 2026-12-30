@@ -160,16 +160,16 @@
     const names = v.cor.split(' ↔ ');
     const haltRow = (x) => x.t[STOP] + x.t[IDLE];
     const list = [
-      { id: 'ev', name: 'EV bus', tone: 'ev', head: [hm(ev.tat), 'average TAT'], rows: [
+      { id: 'ev', name: 'Electric truck', tone: 'ev', head: [hm(ev.tat), 'average TAT'], rows: [
         R('Total TAT', min(ev.tat)), R('Charging time', min(ev.t[CHARGING])), R('Moving time', min(ev.moving)),
         R('Stop + idle time', min(haltRow(ev))), R('Energy used', f0(ev.kWh) + ' kWh per trip', 'est'), R('Energy per km', f2(ev.perKm) + ' kWh/km', 'est'),
         R('Departure SoC', pc(soc.start), 'asm'), NO('Arrival SoC'), R('Trips recorded', f0(ev.n)), NO('Trips per day') ],
-        note: 'The trackers log GPS, speed and ignition, not battery level. The ' + pc(soc.start) + ' departure SoC is the assumption in charging_time.py.' },
-      { id: 'ice', name: 'ICE bus', tone: 'ice', head: [hm(ice.tat), 'average TAT'], rows: [
+        note: 'The trackers log GPS, speed and ignition, not battery level. The ' + pc(soc.start) + ' departure SoC is the assumption in charging_time.py. The scene draws a truck, but these trips were recorded on an electric bus.' },
+      { id: 'ice', name: 'Diesel truck', tone: 'ice', head: [hm(ice.tat), 'average TAT'], rows: [
         R('Total TAT', min(ice.tat)), R('Refuelling time', min(ice.t[CHARGING])), R('Moving time', min(ice.moving)),
         R('Idle time', min(ice.t[IDLE])), R('Stop time', min(ice.t[STOP])), R('Fuel used', f1(ice.litres) + ' L per trip', 'est'),
         R('Fuel economy', f2(ice.kmL) + ' km/L', 'est'), R('Trips recorded', f0(ice.n)), NO('Trips per day') ],
-        note: 'Fuel is estimated from the driving phases by the project’s physics model. It was not metered.' },
+        note: 'Fuel is estimated from the driving phases by the project’s physics model. It was not metered. The scene draws a truck, but these trips were recorded on a diesel bus.' },
       { id: 'charging', name: 'Charging station', tone: 'ev', head: c.stops ? [min(c.mean), 'average charging stop'] : ['No stop', 'needed on this corridor'], rows: [
         R('Trips that charged en route', c.stops + ' of ' + plural(c.recordings, 'EV recording')),
         ...(c.stops ? [R('Average charging stop', min(c.mean)), R('Shortest to longest', f0(c.min) + ' to ' + min(c.max)), R('Share of average EV TAT', pc(ev.t[CHARGING] / ev.tat))] : []),
@@ -184,11 +184,11 @@
         R('Distance, EV / ICE', f0(ev.km) + ' / ' + f0(ice.km) + ' km'), R('Moving time, EV / ICE', f0(ev.moving) + ' / ' + min(ice.moving)),
         R('Average moving speed, EV', f1(ev.speed) + ' km/h'), R('Average moving speed, ICE', f1(ice.speed) + ' km/h'),
         R('Net elevation change', f0(Math.max(...v.directions.map((d) => Math.abs(d.dh)))) + ' m', 'asm'), R('Trips recorded, EV / ICE', ev.n + ' / ' + ice.n) ] },
-      { id: 'depot', name: 'Depot and platforms', tone: 'both', head: [plural(v.rows.length, 'departure'), 'recorded on this corridor'], rows: [
+      { id: 'depot', name: 'Depot and loading bays', tone: 'both', head: [plural(v.rows.length, 'departure'), 'recorded on this corridor'], rows: [
         R('EV departures', f0(ev.n)), R('ICE departures', f0(ice.n)), R('Recording days, EV / ICE', ev.days + ' / ' + ice.days),
         R('First to last recording', v.dates.map((d) => d.split('-').reverse().join('/')).join(' to ')),
-        NO('Bay occupancy'), NO('Boarding time'), NO('Alighting time') ],
-        note: 'Boarding and alighting are animated for context only. They are outside TAT in this project, so the clock does not run.' },
+        NO('Bay occupancy'), NO('Loading time'), NO('Unloading time') ],
+        note: 'Loading and unloading are animated for context only. They are outside TAT in this project, so the clock does not run.' },
       { id: 'terminal', name: 'Destination terminal', tone: 'both', head: [names[1] || v.cor, 'other end of the corridor'],
         rows: v.directions.flatMap((d) => [
           ...(d.ev.n ? [R(d.dir + ', EV', min(d.ev.tat) + ' (' + plural(d.ev.n, 'trip') + ')')] : []),
@@ -212,15 +212,15 @@
     const { ev, ice, charging: c } = v, sp = ctx.specs, e = ctx.energy, rec = ctx.recorded, pc = (x) => Math.round(x * 100) + '%';
     const P = (l, x) => R(l, x, 'pred'), E = (l, x) => R(l, x, 'est'), A = (l, x) => R(l, x, 'asm'), or = (x, f) => (x == null ? '–' : f(x)), halt = (x) => x.t[STOP] + x.t[IDLE];
     return [
-      { id: 'ev', name: 'EV bus', tone: 'ev', head: [hm(ev.tat), 'predicted TAT'], rows: [
+      { id: 'ev', name: 'Electric truck', tone: 'ev', head: [hm(ev.tat), 'predicted TAT'], rows: [
         P('Total TAT', min(ev.tat)), E('Charging time', min(ev.t[CHARGING])), P('Moving time', min(ev.moving)), P('Stop + idle time', min(halt(ev))), P('Distance', f0(ev.km) + ' km'),
         E('Energy used', or(ev.kWh, (x) => f0(x) + ' kWh')), E('Energy per km', or(ev.perKm, (x) => f2(x) + ' kWh/km')), E('Energy cost', or(ev.cost, (x) => '₹' + f0(x))),
         A('Departure SoC', pc(v.soc.start)), E('Arrival SoC', pc(v.soc.end)) ],
-        note: 'Phase times are predicted from your diesel trip. Charging time and battery level come from the project’s charging rule, using the measured distance.' },
-      { id: 'ice', name: 'ICE bus', tone: 'ice', head: [hm(ice.tat), 'measured TAT'], rows: [
+        note: 'Phase times are predicted from your diesel trip. Charging time and battery level come from the project’s charging rule, using the measured distance. The scene draws a truck, but the model learnt from buses.' },
+      { id: 'ice', name: 'Diesel truck', tone: 'ice', head: [hm(ice.tat), 'measured TAT'], rows: [
         R('Total TAT', min(ice.tat)), R('Moving time', min(ice.moving)), R('Idle time', min(ice.t[IDLE])), R('Stop time', min(ice.t[STOP])), R('Distance', f0(ice.km) + ' km'),
         E('Fuel used', or(ice.litres, (x) => f1(x) + ' L')), E('Fuel economy', or(ice.kmL, (x) => f2(x) + ' km/L')), E('Fuel cost', or(ice.cost, (x) => '₹' + f0(x))) ],
-        note: 'Times and distance are measured from your GPS file. Fuel is estimated by the project’s physics model.' },
+        note: 'Times and distance are measured from your GPS file. Fuel is estimated by the project’s physics model, which is set up for a bus.' },
       { id: 'charging', name: 'Charging station', tone: 'ev', head: c.stops ? [min(c.minutes), 'in ' + plural(c.stops, 'charging stop')] : ['No stop', 'needed on this trip'], rows: [
         E('Charging stops', f0(c.stops)), E('Charging time', min(c.minutes)), E('Energy needed for the trip', f0(c.tripEnergyKWh) + ' kWh'), E('Range at departure', f0(c.rangeKm) + ' km'),
         A('Charger power', f0(sp.chargerKW) + ' kW'), A('Battery capacity', f0(sp.batteryKWh) + ' kWh'), A('Energy use', f2(sp.kWhPerKm) + ' kWh/km'), A('Charging efficiency', pc(sp.chargingEff)), NO('Wait / queue time') ],
@@ -232,16 +232,16 @@
         R('Distance, ICE', f0(ice.km) + ' km'), P('Distance, EV', f0(ev.km) + ' km'), R('Moving time, ICE', min(ice.moving)), P('Moving time, EV', min(ev.moving)),
         R('Average moving speed, ICE', or(ice.speed, (x) => f1(x) + ' km/h')), P('Average moving speed, EV', or(ev.speed, (x) => f1(x) + ' km/h')), ...(v.dh == null ? [] : [A('Net elevation change', f0(Math.abs(v.dh)) + ' m')]) ],
         note: v.warning || undefined },
-      { id: 'depot', name: 'Depot and platforms', tone: 'both', head: Number.isFinite(v.start) ? [clock(v.start), 'departure on ' + day(v.start)] : ['Departure', 'time not recorded'], rows: [
-        ...(v.from ? [R('Departs from', v.from)] : []), R('GPS points used', f0(v.points)), NO('Bay occupancy'), NO('Boarding time'), NO('Alighting time') ],
-        note: 'Boarding and alighting are animated for context only. They are outside TAT in this project, so the clock does not run.' },
-      { id: 'terminal', name: 'Destination terminal', tone: 'both', head: [v.to || 'Trip end', Number.isFinite(v.end) ? 'diesel bus arrived ' + clock(v.end) : 'end of the trip'], rows: [
+      { id: 'depot', name: 'Depot and loading bays', tone: 'both', head: Number.isFinite(v.start) ? [clock(v.start), 'departure on ' + day(v.start)] : ['Departure', 'time not recorded'], rows: [
+        ...(v.from ? [R('Departs from', v.from)] : []), R('GPS points used', f0(v.points)), NO('Bay occupancy'), NO('Loading time'), NO('Unloading time') ],
+        note: 'Loading and unloading are animated for context only. They are outside TAT in this project, so the clock does not run.' },
+      { id: 'terminal', name: 'Destination terminal', tone: 'both', head: [v.to || 'Trip end', Number.isFinite(v.end) ? 'diesel arrived ' + clock(v.end) : 'end of the trip'], rows: [
         R('This trip, ICE', min(ice.tat)), P('This trip, EV', min(ev.tat)),
         ...(rec && rec.ice.n ? [R('Recorded average, ICE', min(rec.ice.tat) + ' (' + plural(rec.ice.n, 'trip') + ')')] : []), ...(rec && rec.ev.n ? [R('Recorded average, EV', min(rec.ev.tat) + ' (' + plural(rec.ev.n, 'trip') + ')')] : []) ],
         note: rec ? 'Recorded averages are for the same direction, from the Recorded trips page.' : 'There are no recorded trips to compare with on this route.' },
       { id: 'fuel', name: 'Fuel station', tone: 'ice', head: [or(ice.litres, (x) => f1(x) + ' L'), 'estimated fuel for this trip'], rows: [
         E('Fuel burned', or(ice.litres, (x) => f1(x) + ' L')), A('Diesel price', '₹' + e.dieselPrice + '/L'), E('Fuel cost', or(ice.cost, (x) => '₹' + f0(x))), NO('Refuelling time') ],
-        note: 'A GPS file does not say when a bus refuels. The refuelling animation is illustrative and adds nothing to TAT.' },
+        note: 'A GPS file does not say when a vehicle refuels. The refuelling animation is illustrative and adds nothing to TAT.' },
       { id: 'maintenance', name: 'Maintenance and wash bay', tone: 'none', head: ['No data', 'scenery only'], rows: [NO('Downtime'), NO('Vehicles serviced'), NO('Washing time')], note: 'A GPS file holds no maintenance data.' },
     ];
   }
