@@ -22,7 +22,6 @@
 </head>
 <body>
 <nav aria-label="Dashboard pages" style="padding:12px 24px;font:14px system-ui;display:flex;gap:20px;background:#173d2c"><b class="institute">IIT Madras <span>/</span> Transport research</b><a style="color:white" href="study.html">Study overview</a><a aria-current="page" style="color:white" href="estimator.html">Trip dashboard</a><a style="color:white" href="month.html">Trips to Rupees</a><a style="color:white" href="energy.html">Recorded trips</a><a style="color:white" href="checks.html">Model health</a></nav>
-<div id="scenario-panel"></div>
 <x-dc>
 <helmet>
 
@@ -157,7 +156,7 @@ select option{background:var(--card);color:var(--ink)}
         <a href="test_gps_sample.csv" download="test_gps_sample.csv">Download sample CSV</a></div>
         <details class="first-guide"><summary>First trip? Start here</summary>
           <ol><li><b>Check your file.</b> Use timestamp, latitude, longitude and speed in km/h. The sample CSV shows the column names and date format. Files are processed in your browser.</li>
-          <li><b>Review operating assumptions.</b> Expand the panel above to set passenger load, battery capacity, charger power and prices. Apply changes to recalculate.</li>
+          <li><b>Review operating assumptions.</b> Open the panel at the bottom of this page to set passenger load, battery capacity, charger power and prices. Apply changes to recalculate.</li>
           <li><b>Read the comparison.</b> Diesel times come from GPS. Electric times are predictions. Energy is calculated from driving phases. Check distance warnings before downloading a PDF or Excel report.</li></ol>
         </details>
         <sc-if value="{{ est.any }}"><button class="text-action" onClick="{{ est.clear }}">Clear files</button></sc-if></div>
@@ -202,7 +201,7 @@ select option{background:var(--card);color:var(--ink)}
       </sc-if>
 
       <sc-if value="{{ est.has }}" hint-placeholder-val="{{ false }}">
-        <nav class="result-links" aria-label="Selected trip sections"><a href="#depot">Truck simulation</a><a href="#dp-breakdown">TAT breakdown</a><a href="#energy-result">Energy and cost</a><a href="#whatif">Charging what-if</a><a href="energy.html">Recorded trips</a><a href="month.html">See your month</a></nav>
+        <nav class="result-links" aria-label="Selected trip sections"><a href="#depot">Truck simulation</a><a href="#dp-breakdown">TAT breakdown</a><a href="#energy-result">Energy and cost</a><a href="#whatif">Charging what-if</a><a href="#scenario-panel">Operating assumptions</a><a href="energy.html">Recorded trips</a><a href="month.html">See your month</a></nav>
         <details class="report-menu" aria-label="Trip report">
           <summary>Download report</summary><p>{{ es.exportNote }}</p>
           <button disabled="{{ es.exportDisabled }}" onClick="{{ es.exportPdf }}">Download PDF</button>
@@ -393,6 +392,7 @@ select option{background:var(--card);color:var(--ink)}
   </main>
 </div>
 </x-dc>
+<div id="scenario-panel"></div>
 <script type="text/x-dc" data-dc-script>
 const PH=['Charging','Stop','Idle','Inching','Accel','Decel','Cruise'];
 const PHP=['Charging','Stopped','Idling','Creeping','Speeding up','Slowing down','Cruising'];

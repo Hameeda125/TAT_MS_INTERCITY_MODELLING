@@ -62,6 +62,8 @@ assert.ok(/id="depot"[^>]*data-source="estimate"/.test(read('estimator.html')) &
 // Layout: corridor comparison only on Recorded trips; what-if is the last card on both pages.
 assert.ok(!/id="recorded"/.test(read('estimator.html')) && /id="recorded"/.test(read('energy.html')), 'Corridor comparison must be on Recorded trips only');
 for (const f of ['energy.html', 'estimator.html']) { const h = read(f), at = h.indexOf('id="whatif"'); assert.ok(at > 0 && at > h.lastIndexOf('<section', at - 40) && !/<section/.test(h.slice(at, h.indexOf('</main>', at))), f + ': what-if must be the last card'); }
+for (const f of ['energy.html', 'estimator.html']) assert.ok(read(f).indexOf('id="scenario-panel"') > read(f).indexOf('</x-dc>'), f + ': operating assumptions must be at the bottom');
+assert.ok(read('month.html').indexOf('id="scenario-panel"') > read('month.html').lastIndexOf('</section>'), 'month.html: operating assumptions must be at the bottom');
 for (const f of ['energy.html', 'estimator.html']) for (const [, id] of read(f).matchAll(/href="#([\w-]+)"/g)) assert.ok(code.includes('id="' + id + '"'), f + ' links to a missing section: ' + id);
 // The scene draws trucks, but the data is from buses: both truck cards and both captions must say so.
 { const v = D.view(trips, D.corridors(trips)[0], false), c = { specs: T.MODEL_INFO.defaultSpecs, soc: T.chargingFor(1, T.MODEL_INFO.defaultSpecs).soc, energy: T.ENERGY_DEFAULTS };

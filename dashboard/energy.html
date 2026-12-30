@@ -20,7 +20,6 @@
 <body>
 <nav aria-label="Dashboard pages" style="padding:12px 24px;font:14px system-ui;display:flex;gap:20px;background:#173d2c"><b class="institute">IIT Madras <span>/</span> Transport research</b><a style="color:white" href="study.html">Study overview</a><a style="color:white" href="estimator.html">Trip dashboard</a><a style="color:white" href="month.html">Trips to Rupees</a><a aria-current="page" style="color:white" href="energy.html">Recorded trips</a><a style="color:white" href="checks.html">Model health</a></nav>
 <div id="depot" data-scene="depot-scene.js" role="region" aria-label="Depot simulation"></div>
-<div id="scenario-panel"></div>
 <x-dc>
 <helmet>
 
@@ -465,6 +464,7 @@ select option{background:var(--card);color:var(--ink)}
   </main>
 </div>
 </x-dc>
+<div id="scenario-panel"></div>
 <script type="text/x-dc" data-dc-script>
 const PH=['Charging','Stop','Idle','Inching','Accel','Decel','Cruise'];
 const PHP=['Charging','Stopped','Idling','Creeping','Speeding up','Slowing down','Cruising'];
